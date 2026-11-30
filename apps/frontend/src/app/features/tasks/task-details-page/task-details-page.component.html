@@ -1,7 +1,7 @@
 <ui-dashboard-wrapper>
   <app-dashboard-sidebar
     uiDashboardSidebar
-    activeItem="tasks"
+    [activeItem]="sidebarActiveItem()"
   />
 
   <app-header
@@ -11,7 +11,11 @@
   />
 
   <app-tasks-page-container>
-    <a routerLink="/tasks" class="task-details-page__back">← Назад к задачам</a>
+    <a
+      class="task-details-page__back"
+      [routerLink]="listReturn().path"
+      [queryParams]="listReturn().queryParams"
+    >← Назад к задачам</a>
 
     @switch (view()) {
       @case (ApplicationsPageView.Loading) {

@@ -6,7 +6,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TaskApplicationApi } from '@freelance-platform/client-api';
 import { AuthStore, TaskStore } from '@freelance-platform/client-state';
@@ -25,6 +25,7 @@ import {
   toTaskDetailsResponseCard,
 } from '../task-details-responses/task-details-responses.model';
 import { TasksPageContainerComponent } from '../tasks-page-container/tasks-page-container.component';
+import { parseTasksListReturn, TasksListOrigin } from '../tasks-filters/tasks-list-params';
 import { ApplicationsPageView } from '../../applications/applications-list.model';
 
 const UNKNOWN_CATEGORY_TITLE = 'Без категории';
@@ -53,6 +54,7 @@ export class TaskDetailsPageComponent {
   private readonly taskApplicationApi = inject(TaskApplicationApi);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly queryParamMap = toSignal(this.route.queryParamMap, { requireSync: true });
   private responsesRequestId = 0;
 
   protected readonly isApplyFormOpen = signal(false);
@@ -74,6 +76,10 @@ export class TaskDetailsPageComponent {
 
   protected readonly ApplicationsPageView = ApplicationsPageView;
   protected readonly errorMessage = this.taskStore.selectedError;
+  protected readonly listReturn = computed(() => parseTasksListReturn(this.queryParamMap()));
+  protected readonly sidebarActiveItem = computed(() =>
+    this.listReturn().path === '/my-tasks' ? TasksListOrigin.MyTasks : TasksListOrigin.Tasks,
+  );
 
   protected readonly task = computed<TaskViewData | null>(() => {
     const selectedTask = this.taskStore.selectedTask();

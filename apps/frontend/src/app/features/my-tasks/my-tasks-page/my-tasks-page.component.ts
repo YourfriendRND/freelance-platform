@@ -34,6 +34,7 @@ import { TasksPaginationComponent } from '../../tasks/tasks-pagination/tasks-pag
 import {
   isCanonicalTasksListQuery,
   parseTasksListParams,
+  TasksListOrigin,
   TasksListParamsMode,
   toTasksListQueryParams,
 } from '../../tasks/tasks-filters/tasks-list-params';
@@ -74,6 +75,7 @@ export class MyTasksPageComponent {
   private readonly loadedCategories = signal<readonly TaskCategoryResponse[]>([]);
   private readonly total = signal(0);
 
+  protected readonly listOrigin = TasksListOrigin.MyTasks;
   protected readonly isLoading = signal(false);
   protected readonly ApplicationsPageView = ApplicationsPageView;
   protected readonly errorMessage = signal<string | null>(null);

@@ -130,17 +130,21 @@ export const AuthStore = signalStore(
           }),
         );
       },
-      logout(): void {
-        patchState(store, { ...resolvedGuestState, isLoading: true });
+      logout(): Observable<void> {
+        patchState(store, { isLoading: true, error: null });
 
-        authApi.logout().subscribe({
-          next: () => {
+        const request = authApi.logout().pipe(
+          map(() => undefined),
+          catchError(() => of(undefined)),
+          tap(() => {
             patchState(store, resolvedGuestState);
-          },
-          error: () => {
-            patchState(store, resolvedGuestState);
-          },
-        });
+          }),
+          shareReplay({ bufferSize: 1, refCount: false }),
+        );
+
+        request.subscribe();
+
+        return request;
       },
       bootstrap(): void {
         ensureSession().subscribe();

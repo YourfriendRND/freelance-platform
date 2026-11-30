@@ -29,6 +29,7 @@ import {
   isCanonicalTasksListQuery,
   parseTasksListParams,
   TasksListParams,
+  TasksListOrigin,
   TasksListParamsMode,
   toTasksListQueryParams,
 } from '../tasks-filters/tasks-list-params';
@@ -72,6 +73,7 @@ export class TasksPageComponent {
     page: PAGINATION_DEFAULT_PAGE,
   });
 
+  protected readonly listOrigin = TasksListOrigin.Tasks;
   protected readonly filtersSelection = computed(() => this.listParams().selection);
 
   protected readonly categories = this.taskStore.categories;
