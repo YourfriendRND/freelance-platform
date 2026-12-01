@@ -115,10 +115,22 @@ test('tasks query restores the list address after going back from a task', async
   await expect(page.locator('a.task-item').first()).toBeVisible();
 
   await page.locator('a.task-item').first().click();
-  await expect(page).toHaveURL(/\/tasks\/[^/?]+$/);
+  await expect.poll(() => {
+    const url = new URL(page.url());
+
+    return [
+      /^\/tasks\/[^/]+$/.test(url.pathname),
+      url.searchParams.get('from'),
+      url.searchParams.get('sort'),
+    ].join('|');
+  }).toBe(`true|tasks|${TaskSort.Oldest}`);
 
   await page.goBack();
-  await expect.poll(() => new URL(page.url()).searchParams.get('sort')).toBe(TaskSort.Oldest);
+  await expect.poll(() => {
+    const url = new URL(page.url());
+
+    return `${url.pathname}|${url.searchParams.get('sort')}|${url.searchParams.get('from')}`;
+  }).toBe(`/tasks|${TaskSort.Oldest}|null`);
 });
 
 function isPublicTaskList(request: Request): boolean {

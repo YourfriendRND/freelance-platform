@@ -62,7 +62,7 @@ describe('TasksPageComponent testing', () => {
     authStore = {
       isAuthenticated: signal(false),
       user: signal<UserResponse | null>(null),
-      logout: vi.fn(),
+      logout: vi.fn(() => of(undefined)),
     };
     tasks = signal<TaskResponse[]>([]);
     categories = signal<TaskCategoryResponse[]>([]);
@@ -342,7 +342,7 @@ describe('TasksPageComponent category query', () => {
           useValue: {
             isAuthenticated: signal(false),
             user: signal<UserResponse | null>(null),
-            logout: vi.fn(),
+            logout: vi.fn(() => of(undefined)),
           },
         },
         {
@@ -400,7 +400,7 @@ describe('TasksPageComponent empty address', () => {
           useValue: {
             isAuthenticated: signal(false),
             user: signal<UserResponse | null>(null),
-            logout: vi.fn(),
+            logout: vi.fn(() => of(undefined)),
           },
         },
         {

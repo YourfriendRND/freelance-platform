@@ -4,8 +4,12 @@ import { toMyTasksQuery, toPublicTasksQuery } from './tasks-filters.model';
 import {
   isCanonicalTasksListQuery,
   parseTasksListParams,
+  parseTasksListReturn,
+  TasksDetailsQueryParam,
+  TasksListOrigin,
   TasksListParamsMode,
   TasksListQueryParam,
+  toTaskDetailsQueryParams,
   toTasksListQueryParams,
 } from './tasks-list-params';
 
@@ -137,5 +141,96 @@ describe('parseTasksListParams function testing', () => {
       sort: TaskSort.Newest,
     });
     expect(toMyTasksQuery(params.selection)).not.toHaveProperty(TasksListQueryParam.Search);
+  });
+});
+
+describe('parseTasksListReturn function testing', () => {
+  it('should build a card query from the list origin and canonical params', () => {
+    const query = toTaskDetailsQueryParams(TasksListOrigin.MyTasks, {
+      selection: {
+        search: 'логотип',
+        categoryId: CATEGORY_ID,
+        status: TaskStatus.Draft,
+        budgetMin: 1000,
+        budgetMax: 5000,
+        sort: TaskSort.BudgetAsc,
+      },
+      page: 2,
+    });
+
+    expect(query).toEqual({
+      [TasksDetailsQueryParam.From]: TasksListOrigin.MyTasks,
+      [TasksListQueryParam.Search]: 'логотип',
+      [TasksListQueryParam.CategoryId]: CATEGORY_ID,
+      [TasksListQueryParam.Status]: TaskStatus.Draft,
+      [TasksListQueryParam.BudgetMin]: '1000',
+      [TasksListQueryParam.BudgetMax]: '5000',
+      [TasksListQueryParam.Sort]: TaskSort.BudgetAsc,
+      [TasksListQueryParam.Page]: '2',
+    });
+  });
+
+  it('should keep the origin when the list query has only defaults', () => {
+    expect(
+      toTaskDetailsQueryParams(TasksListOrigin.Tasks, {
+        selection: { sort: TaskSort.Newest },
+        page: PAGINATION_DEFAULT_PAGE,
+      }),
+    ).toEqual({
+      [TasksDetailsQueryParam.From]: TasksListOrigin.Tasks,
+    });
+  });
+
+  it('should return to my tasks with canonical filters and drop unknown keys', () => {
+    const target = parseTasksListReturn(
+      convertToParamMap({
+        [TasksDetailsQueryParam.From]: TasksListOrigin.MyTasks,
+        [TasksListQueryParam.Search]: '  верстка  ',
+        [TasksListQueryParam.Status]: TaskStatus.Draft,
+        [TasksListQueryParam.Sort]: TaskSort.Oldest,
+        [TasksListQueryParam.Page]: '3',
+        extra: '1',
+      }),
+    );
+
+    expect(target).toEqual({
+      path: '/my-tasks',
+      queryParams: {
+        [TasksListQueryParam.Search]: 'верстка',
+        [TasksListQueryParam.Status]: TaskStatus.Draft,
+        [TasksListQueryParam.Sort]: TaskSort.Oldest,
+        [TasksListQueryParam.Page]: '3',
+      },
+    });
+  });
+
+  it('should fall back to the public list and drop a draft status', () => {
+    const missingOrigin = parseTasksListReturn(
+      convertToParamMap({
+        [TasksListQueryParam.Status]: TaskStatus.Draft,
+        [TasksListQueryParam.Sort]: TaskSort.BudgetDesc,
+      }),
+    );
+    const unknownOrigin = parseTasksListReturn(
+      convertToParamMap({
+        [TasksDetailsQueryParam.From]: 'analytics',
+        [TasksListQueryParam.Status]: TaskStatus.Open,
+        [TasksListQueryParam.Page]: '0',
+        [TasksListQueryParam.Sort]: TaskSort.Newest,
+      }),
+    );
+
+    expect(missingOrigin).toEqual({
+      path: '/tasks',
+      queryParams: {
+        [TasksListQueryParam.Sort]: TaskSort.BudgetDesc,
+      },
+    });
+    expect(unknownOrigin).toEqual({
+      path: '/tasks',
+      queryParams: {
+        [TasksListQueryParam.Status]: TaskStatus.Open,
+      },
+    });
   });
 });
