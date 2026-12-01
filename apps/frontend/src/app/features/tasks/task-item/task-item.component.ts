@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   TASK_EXECUTION_TYPE_LABEL,
   TASK_STATUS_LABEL,
@@ -7,6 +8,14 @@ import {
   USER_ROLE_LABEL,
 } from '@freelance-platform/shared-types';
 import { formatTaskBudget, formatTaskDate, formatUserName } from '../../../format';
+import {
+  parseTasksListParams,
+  TasksListOrigin,
+  TasksListOriginValue,
+  TasksListParamsMode,
+  TasksListParamsModeValue,
+  toTaskDetailsQueryParams,
+} from '../tasks-filters/tasks-list-params';
 
 @Component({
   selector: 'app-task-item',
@@ -16,9 +25,20 @@ import { formatTaskBudget, formatTaskDate, formatUserName } from '../../../forma
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TaskItemComponent {
-  readonly task = input.required<TaskViewData>();
+  private readonly route = inject(ActivatedRoute);
+  private readonly queryParamMap = toSignal(this.route.queryParamMap, { requireSync: true });
 
-  protected readonly detailsHref = computed(() => `/tasks/${this.task().id}`);
+  readonly task = input.required<TaskViewData>();
+  readonly listOrigin = input.required<TasksListOriginValue>();
+
+  protected readonly detailsLink = computed(() => ['/tasks', this.task().id]);
+
+  protected readonly detailsQueryParams = computed(() =>
+    toTaskDetailsQueryParams(
+      this.listOrigin(),
+      parseTasksListParams(this.queryParamMap(), this.listParamsMode()),
+    ),
+  );
 
   protected readonly statusLabel = computed(
     () => TASK_STATUS_LABEL[this.task().status],
@@ -63,4 +83,10 @@ export class TaskItemComponent {
 
     return name ? name.charAt(0).toUpperCase() : '?';
   });
+
+  private listParamsMode(): TasksListParamsModeValue {
+    return this.listOrigin() === TasksListOrigin.MyTasks
+      ? TasksListParamsMode.Mine
+      : TasksListParamsMode.Public;
+  }
 }

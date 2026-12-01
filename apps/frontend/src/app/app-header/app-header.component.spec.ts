@@ -4,6 +4,7 @@ import { provideRouter, Router } from '@angular/router';
 import { AuthStore } from '@freelance-platform/client-state';
 import { mockClientUserResponse } from '@freelance-platform/shared-mock';
 import { UserResponse } from '@freelance-platform/shared-types';
+import { Subject } from 'rxjs';
 import { AppHeaderComponent } from './app-header.component';
 
 describe('AppHeaderComponent testing', () => {
@@ -13,14 +14,16 @@ describe('AppHeaderComponent testing', () => {
     user: ReturnType<typeof signal<UserResponse | null>>;
     logout: ReturnType<typeof vi.fn>;
   };
+  let logoutResult: Subject<void>;
 
   const user: UserResponse = mockClientUserResponse;
 
   beforeEach(async () => {
+    logoutResult = new Subject<void>();
     authStore = {
       isAuthenticated: signal(false),
       user: signal<UserResponse | null>(null),
-      logout: vi.fn(),
+      logout: vi.fn(() => logoutResult.asObservable()),
     };
 
     await TestBed.configureTestingModule({
@@ -54,7 +57,7 @@ describe('AppHeaderComponent testing', () => {
     expect(root().textContent).toContain('Заказчик');
   });
 
-  it('should logout and navigate to welcome', () => {
+  it('should stay on the page until logout responds and then open welcome', () => {
     authStore.isAuthenticated.set(true);
     authStore.user.set(user);
     fixture.detectChanges();
@@ -66,6 +69,11 @@ describe('AppHeaderComponent testing', () => {
     logoutButton.click();
 
     expect(authStore.logout).toHaveBeenCalledTimes(1);
+    expect(navigate).not.toHaveBeenCalled();
+
+    logoutResult.next();
+    logoutResult.complete();
+
     expect(navigate).toHaveBeenCalledWith(['/welcome']);
   });
 

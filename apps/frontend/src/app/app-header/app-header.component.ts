@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  input,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { AuthStore } from '@freelance-platform/client-state';
 import { USER_ROLE_LABEL } from '@freelance-platform/shared-types';
@@ -22,6 +30,7 @@ export class AppHeaderComponent {
 
   private readonly authStore = inject(AuthStore);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly headerMode = computed(() =>
     this.authStore.isAuthenticated()
@@ -46,8 +55,12 @@ export class AppHeaderComponent {
   });
 
   protected onLogout(): void {
-    this.authStore.logout();
-    this.router.navigate(['/welcome']);
+    this.authStore
+      .logout()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.router.navigate(['/welcome']);
+      });
   }
 
   protected onProfileClick(): void {

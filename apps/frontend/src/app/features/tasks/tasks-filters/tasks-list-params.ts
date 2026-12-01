@@ -28,6 +28,25 @@ export type TasksListParams = {
 
 export type TasksListQueryParams = Partial<Record<TasksListQueryParamName, string>>;
 
+export enum TasksListOrigin {
+  Tasks = 'tasks',
+  MyTasks = 'my-tasks',
+}
+
+export type TasksListOriginValue = `${TasksListOrigin}`;
+
+export enum TasksDetailsQueryParam {
+  From = 'from',
+}
+
+export type TasksDetailsQueryParams = TasksListQueryParams &
+  Partial<Record<`${TasksDetailsQueryParam}`, TasksListOriginValue>>;
+
+export type TasksListReturnTarget = {
+  path: '/tasks' | '/my-tasks';
+  queryParams: TasksListQueryParams;
+};
+
 const TASK_STATUSES = new Set<string>(Object.values(TaskStatus));
 const TASK_SORTS = new Set<string>(Object.values(TaskSort));
 const TASKS_LIST_QUERY_PARAMS = new Set<string>(Object.values(TasksListQueryParam));
@@ -108,6 +127,29 @@ export function toTasksListQueryParams(params: TasksListParams): TasksListQueryP
   return query;
 }
 
+/** Собирает query карточки: источник списка и канонические параметры списка. */
+export function toTaskDetailsQueryParams(
+  origin: TasksListOriginValue,
+  params: TasksListParams,
+): TasksDetailsQueryParams {
+  return {
+    [TasksDetailsQueryParam.From]: origin,
+    ...toTasksListQueryParams(params),
+  };
+}
+
+/** Разбирает query карточки в путь списка и канонические параметры возврата. */
+export function parseTasksListReturn(paramMap: ParamMap): TasksListReturnTarget {
+  const origin = parseOrigin(paramMap.get(TasksDetailsQueryParam.From));
+  const mode =
+    origin === TasksListOrigin.MyTasks ? TasksListParamsMode.Mine : TasksListParamsMode.Public;
+
+  return {
+    path: origin === TasksListOrigin.MyTasks ? '/my-tasks' : '/tasks',
+    queryParams: toTasksListQueryParams(parseTasksListParams(paramMap, mode)),
+  };
+}
+
 /** Проверяет, что текущий query уже совпадает с каноническим и replaceUrl не нужен. */
 export function isCanonicalTasksListQuery(
   paramMap: ParamMap,
@@ -123,6 +165,15 @@ export function isCanonicalTasksListQuery(
   return currentKeys.every(
     (key) => isTasksListQueryParam(key) && paramMap.get(key) === canonical[key],
   );
+}
+
+/** Оставляет известный источник списка, иначе считает переход общим каталогом. */
+function parseOrigin(value: string | null): TasksListOriginValue {
+  if (value === TasksListOrigin.MyTasks || value === TasksListOrigin.Tasks) {
+    return value;
+  }
+
+  return TasksListOrigin.Tasks;
 }
 
 /** Отличает известный параметр списка от постороннего ключа в адресе. */

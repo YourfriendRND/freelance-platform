@@ -1,8 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
-import { of, Subject } from 'rxjs';
+import { ActivatedRoute, convertToParamMap, ParamMap, provideRouter, Router } from '@angular/router';
+import { BehaviorSubject, of, Subject } from 'rxjs';
 import { TaskApplicationApi } from '@freelance-platform/client-api';
 import { AuthStore, TaskApplicationStore, TaskStore } from '@freelance-platform/client-state';
 import {
@@ -17,8 +17,15 @@ import {
   TaskApplicationStatus,
   TaskCategoryResponse,
   TaskResponse,
+  TaskSort,
+  TaskStatus,
   UserResponse,
 } from '@freelance-platform/shared-types';
+import {
+  TasksDetailsQueryParam,
+  TasksListOrigin,
+  TasksListQueryParam,
+} from '../tasks-filters/tasks-list-params';
 import { TaskDetailsPageComponent } from './task-details-page.component';
 
 describe('TaskDetailsPageComponent testing', () => {
@@ -36,6 +43,7 @@ describe('TaskDetailsPageComponent testing', () => {
   let clearSelected: ReturnType<typeof vi.fn>;
   let findAll: ReturnType<typeof vi.fn>;
   let update: ReturnType<typeof vi.fn>;
+  let queryParamMap: BehaviorSubject<ParamMap>;
 
   const category: TaskCategoryResponse = createMockTaskCategoryResponse();
 
@@ -51,7 +59,7 @@ describe('TaskDetailsPageComponent testing', () => {
     authStore = {
       isAuthenticated: signal(false),
       user: signal<UserResponse | null>(null),
-      logout: vi.fn(),
+      logout: vi.fn(() => of(undefined)),
     };
     selectedTask = signal<TaskResponse | null>(null);
     categories = signal<TaskCategoryResponse[]>([]);
@@ -61,6 +69,7 @@ describe('TaskDetailsPageComponent testing', () => {
     clearSelected = vi.fn();
     findAll = vi.fn().mockReturnValue(of({ items: [] }));
     update = vi.fn();
+    queryParamMap = new BehaviorSubject(convertToParamMap({}));
 
     const taskStore = {
       selectedTask,
@@ -81,6 +90,7 @@ describe('TaskDetailsPageComponent testing', () => {
           provide: ActivatedRoute,
           useValue: {
             paramMap: of(convertToParamMap({ id: task.id })),
+            queryParamMap,
           },
         },
         { provide: AuthStore, useValue: authStore },
@@ -107,6 +117,40 @@ describe('TaskDetailsPageComponent testing', () => {
   function root(): HTMLElement {
     return fixture.nativeElement as HTMLElement;
   }
+
+  function backLink(): HTMLAnchorElement | null {
+    return root().querySelector('a.task-details-page__back');
+  }
+
+  function activeSidebarLabel(): string {
+    return root().querySelector('.ui-dashboard-sidebar__item--active')?.textContent?.trim() ?? '';
+  }
+
+  it('should return to the public list and highlight tasks without a list origin', () => {
+    expect(backLink()?.textContent).toContain('Назад к задачам');
+    expect(backLink()?.getAttribute('href')).toBe('/tasks');
+    expect(activeSidebarLabel()).toContain('Задачи');
+  });
+
+  it('should return to my tasks with filters, sort and page', () => {
+    authStore.isAuthenticated.set(true);
+    authStore.user.set(user);
+    queryParamMap.next(
+      convertToParamMap({
+        [TasksDetailsQueryParam.From]: TasksListOrigin.MyTasks,
+        [TasksListQueryParam.Status]: TaskStatus.Draft,
+        [TasksListQueryParam.Sort]: TaskSort.Oldest,
+        [TasksListQueryParam.Page]: '2',
+        extra: '1',
+      }),
+    );
+    fixture.detectChanges();
+
+    expect(backLink()?.getAttribute('href')).toBe(
+      `/my-tasks?status=${TaskStatus.Draft}&sort=${TaskSort.Oldest}&page=2`,
+    );
+    expect(activeSidebarLabel()).toContain('Мои задачи');
+  });
 
   it('should load the task by route id', () => {
     expect(loadById).toHaveBeenCalledWith(task.id);

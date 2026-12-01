@@ -43,7 +43,7 @@
         <ul class="my-tasks-page__list">
           @for (task of tasks(); track task.id) {
             <li>
-              <app-task-item [task]="task" />
+              <app-task-item [task]="task" [listOrigin]="listOrigin" />
             </li>
           }
         </ul>

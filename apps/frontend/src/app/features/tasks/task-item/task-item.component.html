@@ -1,4 +1,8 @@
-<a class="task-item" [routerLink]="detailsHref()">
+<a
+  class="task-item"
+  [routerLink]="detailsLink()"
+  [queryParams]="detailsQueryParams()"
+>
   <div class="task-item__body">
     <header class="task-item__top">
       <h2 class="task-item__title">{{ task().title }}</h2>
