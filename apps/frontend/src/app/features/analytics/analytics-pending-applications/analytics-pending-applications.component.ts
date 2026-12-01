@@ -45,8 +45,8 @@ export class AnalyticsPendingApplicationsComponent {
     })),
   );
 
-  protected onOpenDetails(applicationId: string): void {
-    this.router.navigate(['/applications', applicationId]);
+  protected onOpenDetails(taskId: string): void {
+    this.router.navigate(['/tasks', taskId]);
   }
 
   private applicationAvatarUrl(avatarUrl: string | null): string | null {
