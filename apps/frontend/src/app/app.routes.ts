@@ -57,4 +57,15 @@ export const appRoutes: Route[] = [
         (module) => module.applicationsRoutes,
       ),
   },
+  {
+    path: 'not-found',
+    loadChildren: () =>
+      import('./features/not-found/not-found.routes').then(
+        (module) => module.notFoundRoutes,
+      ),
+  },
+  {
+    path: '**',
+    redirectTo: '/not-found',
+  },
 ];

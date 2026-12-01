@@ -1,0 +1,17 @@
+.not-found-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 2rem;
+}
+
+.not-found-page__title {
+  margin: 0;
+  color: var(--color-text);
+  font-size: 1.5rem;
+}
+
+.not-found-page__link {
+  width: fit-content;
+  color: var(--color-primary);
+}
