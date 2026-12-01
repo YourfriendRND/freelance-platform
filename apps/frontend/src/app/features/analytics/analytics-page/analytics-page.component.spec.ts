@@ -203,14 +203,14 @@ describe('AnalyticsPageComponent testing', () => {
       });
     });
 
-    it('should open the application card from the details button', () => {
+    it('should open the task card from the details button', () => {
       const router = TestBed.inject(Router);
       const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
       const applications = root().querySelector('app-analytics-pending-applications');
 
       findButtonByLabel(applications as ParentNode, 'Смотреть детали').click();
 
-      expect(navigate).toHaveBeenCalledWith(['/applications', newestApplication.id]);
+      expect(navigate).toHaveBeenCalledWith(['/tasks', task.id]);
     });
   });
 
