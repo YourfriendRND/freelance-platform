@@ -1,4 +1,21 @@
-<section class="not-found-page">
-  <h1 class="not-found-page__title">Страница не найдена</h1>
-  <a class="not-found-page__link" routerLink="/welcome">На главную</a>
-</section>
+<ui-page-wrapper>
+  <app-header uiPageHeader />
+
+  <section class="not-found-page">
+    <p class="not-found-page__code">404</p>
+    <h1 class="not-found-page__title">Страница не найдена</h1>
+    <p class="not-found-page__text">
+      К сожалению, мы не смогли найти такую страницу, пожалуйста, проверьте адрес страницы или вернитесь к списку задач
+    </p>
+    <div class="not-found-page__actions">
+      <ui-button type="button" variant="primary" (clicked)="onAction('/welcome')">
+        На главную
+      </ui-button>
+      <ui-button type="button" variant="secondary" (clicked)="onAction('/tasks')">
+        Смотреть задачи
+      </ui-button>
+    </div>
+  </section>
+
+  <app-footer uiPageFooter homeHref="/welcome" />
+</ui-page-wrapper>

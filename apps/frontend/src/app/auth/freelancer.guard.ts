@@ -11,7 +11,7 @@ export const freelancerGuard: CanActivateFn = () => {
   return authStore.ensureSession().pipe(
     map((isAuthenticated) => {
       if (!isAuthenticated) {
-        return new RedirectCommand(router.createUrlTree(['/welcome']), {
+        return new RedirectCommand(router.createUrlTree(['/not-found']), {
           replaceUrl: true,
         });
       }
