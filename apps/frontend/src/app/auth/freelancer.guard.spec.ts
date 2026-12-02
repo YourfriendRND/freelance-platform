@@ -64,7 +64,7 @@ describe('freelancerGuard testing', () => {
     expect(result).toBe(true);
   });
 
-  it('should redirect a guest to welcome', async () => {
+  it('should redirect a guest to the not found page', async () => {
     ensureSession.mockReturnValue(of(false));
     user.mockReturnValue(null);
 
@@ -73,7 +73,7 @@ describe('freelancerGuard testing', () => {
     );
 
     expect(result).toBeInstanceOf(RedirectCommand);
-    expect(redirectUrl(result)).toBe('/welcome');
+    expect(redirectUrl(result)).toBe('/not-found');
   });
 
   it('should redirect a client to not found', async () => {

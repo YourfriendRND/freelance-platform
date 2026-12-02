@@ -8,9 +8,9 @@ import {
 } from '@angular/router';
 import { firstValueFrom, isObservable, of } from 'rxjs';
 import { AuthStore } from '@freelance-platform/client-state';
-import { sessionGuard, sessionResolveGuard } from './session.guard';
+import { sessionGuard } from './session.guard';
 
-describe('session guards testing', () => {
+describe('sessionGuard testing', () => {
   let ensureSession: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
@@ -52,27 +52,7 @@ describe('session guards testing', () => {
     expect(ensureSession).toHaveBeenCalledTimes(1);
   });
 
-  it('should redirect a guest to welcome', async () => {
-    ensureSession.mockReturnValue(of(false));
-
-    const result = await TestBed.runInInjectionContext(() =>
-      resolveGuardResult(sessionGuard(route(), state())),
-    );
-
-    expect(result).toBeInstanceOf(RedirectCommand);
-  });
-
-  it('should resolve session data without blocking navigation', async () => {
-    ensureSession.mockReturnValue(of(false));
-
-    const result = await TestBed.runInInjectionContext(() =>
-      resolveGuardResult(sessionResolveGuard(route(), state())),
-    );
-
-    expect(result).toBe(true);
-  });
-
-  it('should build a welcome UrlTree for guest redirects', async () => {
+  it('should redirect a guest to the not found page', async () => {
     ensureSession.mockReturnValue(of(false));
 
     const result = await TestBed.runInInjectionContext(() =>
@@ -83,7 +63,7 @@ describe('session guards testing', () => {
 
     expect(result).toBeInstanceOf(RedirectCommand);
     expect(router.serializeUrl((result as RedirectCommand).redirectTo)).toBe(
-      '/welcome',
+      '/not-found',
     );
   });
 });
