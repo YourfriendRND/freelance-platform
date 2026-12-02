@@ -1,5 +1,9 @@
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
+import { AuthStore } from '@freelance-platform/client-state';
+import { UserResponse } from '@freelance-platform/shared-types';
+import { findButtonByLabel } from '../../../testing/button-by-label';
 import { NotFoundPageComponent } from './not-found-page.component';
 
 describe('NotFoundPageComponent testing', () => {
@@ -8,7 +12,17 @@ describe('NotFoundPageComponent testing', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [NotFoundPageComponent],
-      providers: [provideRouter([])],
+      providers: [
+        provideRouter([]),
+        {
+          provide: AuthStore,
+          useValue: {
+            isAuthenticated: signal(false),
+            user: signal<UserResponse | null>(null),
+            logout: vi.fn(),
+          },
+        },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(NotFoundPageComponent);
@@ -18,13 +32,33 @@ describe('NotFoundPageComponent testing', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
-  it('should show the title and a link to welcome', () => {
+  it('should show the missing page message', () => {
     fixture.detectChanges();
 
-    const link = root().querySelector('a');
-
+    expect(root().textContent).toContain('404');
     expect(root().textContent).toContain('Страница не найдена');
-    expect(link?.textContent?.trim()).toBe('На главную');
-    expect(link?.getAttribute('href')).toBe('/welcome');
+    expect(root().textContent).toContain(
+      'К сожалению, мы не смогли найти такую страницу, пожалуйста, проверьте адрес страницы или вернитесь к списку задач',
+    );
+  });
+
+  it('should open welcome from the home action', () => {
+    fixture.detectChanges();
+    const router = TestBed.inject(Router);
+    const navigateByUrl = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+
+    findButtonByLabel(root(), 'На главную').click();
+
+    expect(navigateByUrl).toHaveBeenCalledWith('/welcome');
+  });
+
+  it('should open the task list from the browse action', () => {
+    fixture.detectChanges();
+    const router = TestBed.inject(Router);
+    const navigateByUrl = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+
+    findButtonByLabel(root(), 'Смотреть задачи').click();
+
+    expect(navigateByUrl).toHaveBeenCalledWith('/tasks');
   });
 });

@@ -12,17 +12,21 @@ async function openPath(page: Page, path: string): Promise<void> {
   }).toPass();
 }
 
-const protectedPaths = ['/profile', '/analytics', '/tasks/create'] as const;
+const protectedPaths = [
+  '/profile',
+  '/analytics',
+  '/tasks/create',
+  '/my-tasks',
+  '/applications',
+] as const;
 const guestPaths = ['/login', '/register'] as const;
 
 for (const path of protectedPaths) {
-  test(`redirects a guest from ${path} to welcome`, async ({ page }) => {
+  test(`redirects a guest from ${path} to not found`, async ({ page }) => {
     await openPath(page, path);
-    await waitForAppPath(page, '/welcome');
+    await waitForAppPath(page, '/not-found');
     await expect(
-      page.getByRole('heading', {
-        name: 'Найдите идеального исполнителя для следующего проекта',
-      }),
+      page.getByRole('heading', { name: 'Страница не найдена' }),
     ).toBeVisible();
   });
 }
