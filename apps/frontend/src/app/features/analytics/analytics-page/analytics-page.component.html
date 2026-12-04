@@ -71,15 +71,17 @@
           }
         }
 
-        <app-analytics-profile
-          [displayName]="userName()"
-          [bio]="userBio()"
-          [avatarUrl]="userAvatarUrl()"
-          [rate]="userRate()"
-          [rating]="rating()"
-          [reviewsCount]="reviewsCount()"
-          [skills]="userSkills()"
-        />
+        @if (hasProfile()) {
+          <app-analytics-profile
+            [displayName]="userName()"
+            [bio]="userBio()"
+            [avatarUrl]="userAvatarUrl()"
+            [rate]="userRate()"
+            [rating]="rating()"
+            [reviewsCount]="reviewsCount()"
+            [skills]="userSkills()"
+          />
+        }
 
         <div class="analytics-page__columns">
           <app-analytics-active-orders />

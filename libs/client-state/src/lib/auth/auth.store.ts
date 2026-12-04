@@ -7,7 +7,7 @@ import {
   withMethods,
   withState,
 } from '@ngrx/signals';
-import { AuthApi } from '@freelance-platform/client-api';
+import { AuthApi, UserApi } from '@freelance-platform/client-api';
 import { resolveHttpErrorMessage } from '@freelance-platform/http';
 import {
   AuthState,
@@ -27,6 +27,7 @@ import {
 
 const initialState: AuthState = {
   user: null,
+  profile: null,
   isLoading: false,
   error: null,
   isSessionResolved: false,
@@ -34,6 +35,7 @@ const initialState: AuthState = {
 
 const resolvedGuestState: AuthState = {
   user: null,
+  profile: null,
   isLoading: false,
   error: null,
   isSessionResolved: true,
@@ -45,7 +47,7 @@ export const AuthStore = signalStore(
   withComputed(({ user }) => ({
     isAuthenticated: computed(() => user() !== null),
   })),
-  withMethods((store, authApi = inject(AuthApi)) => {
+  withMethods((store, authApi = inject(AuthApi), userApi = inject(UserApi)) => {
     let sessionRequest: Observable<boolean> | null = null;
 
     const ensureSession = (): Observable<boolean> => {
@@ -98,6 +100,16 @@ export const AuthStore = signalStore(
           isLoading: false,
           isSessionResolved: true,
         });
+      },
+      setProfile(profile: UserResponse): void {
+        patchState(store, { profile });
+      },
+      loadProfile(): Observable<UserResponse> {
+        return userApi.me().pipe(
+          tap((profile) => {
+            patchState(store, { profile });
+          }),
+        );
       },
       clear(): void {
         patchState(store, resolvedGuestState);

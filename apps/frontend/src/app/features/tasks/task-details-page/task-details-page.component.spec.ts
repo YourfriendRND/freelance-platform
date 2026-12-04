@@ -33,6 +33,7 @@ describe('TaskDetailsPageComponent testing', () => {
   let authStore: {
     isAuthenticated: ReturnType<typeof signal<boolean>>;
     user: ReturnType<typeof signal<UserResponse | null>>;
+    profile: ReturnType<typeof signal<UserResponse | null>>;
     logout: ReturnType<typeof vi.fn>;
   };
   let selectedTask: ReturnType<typeof signal<TaskResponse | null>>;
@@ -59,6 +60,7 @@ describe('TaskDetailsPageComponent testing', () => {
     authStore = {
       isAuthenticated: signal(false),
       user: signal<UserResponse | null>(null),
+      profile: signal<UserResponse | null>(null),
       logout: vi.fn(() => of(undefined)),
     };
     selectedTask = signal<TaskResponse | null>(null);

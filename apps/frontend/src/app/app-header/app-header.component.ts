@@ -39,13 +39,13 @@ export class AppHeaderComponent {
   );
 
   protected readonly userName = computed(() => {
-    const user = this.authStore.user();
+    const user = this.authStore.profile() ?? this.authStore.user();
 
     return user ? formatUserName(user) : '';
   });
 
   protected readonly userRoleLabel = computed(() => {
-    const user = this.authStore.user();
+    const user = this.authStore.profile() ?? this.authStore.user();
 
     if (!user) {
       return '';

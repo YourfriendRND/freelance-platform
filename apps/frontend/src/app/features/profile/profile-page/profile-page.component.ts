@@ -7,7 +7,6 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { UserApi } from '@freelance-platform/client-api';
 import { AuthStore } from '@freelance-platform/client-state';
 import { resolveHttpErrorMessage } from '@freelance-platform/http';
 import { UserResponse } from '@freelance-platform/shared-types';
@@ -39,16 +38,15 @@ const PROFILE_LOAD_ERROR = 'Не удалось загрузить профил�
 })
 export class ProfilePageComponent {
   private readonly authStore = inject(AuthStore);
-  private readonly userApi = inject(UserApi);
   private readonly destroyRef = inject(DestroyRef);
-  private requestId = 0;
 
-  protected readonly profileUser = signal<UserResponse | null>(null);
   protected readonly isEditing = signal(false);
 
   protected readonly profilePageView = ProfilePageView;
   protected readonly isLoading = signal(true);
   protected readonly errorMessage = signal<string | null>(null);
+
+  protected readonly profileUser = computed(() => this.authStore.profile());
 
   protected readonly profile = computed(() => {
     const user = this.profileUser();
@@ -84,16 +82,12 @@ export class ProfilePageComponent {
     const current = this.profileUser();
     const savedUser = current ? keepProfileSkills(current, user) : user;
 
-    this.profileUser.set(savedUser);
-    this.authStore.setUser(savedUser);
+    this.authStore.setProfile(savedUser);
     this.isEditing.set(false);
   }
 
   private loadProfile(): void {
-    const request = ++this.requestId;
-
     if (!this.authStore.user()) {
-      this.profileUser.set(null);
       this.isLoading.set(false);
       this.errorMessage.set(PROFILE_LOAD_ERROR);
       return;
@@ -102,24 +96,14 @@ export class ProfilePageComponent {
     this.isLoading.set(true);
     this.errorMessage.set(null);
 
-    this.userApi
-      .me()
+    this.authStore
+      .loadProfile()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (user) => {
-          if (request !== this.requestId) {
-            return;
-          }
-
-          this.profileUser.set(user);
+        next: () => {
           this.isLoading.set(false);
         },
         error: (error: unknown) => {
-          if (request !== this.requestId) {
-            return;
-          }
-
-          this.profileUser.set(null);
           this.isLoading.set(false);
           this.errorMessage.set(resolveHttpErrorMessage(error, PROFILE_LOAD_ERROR));
         },

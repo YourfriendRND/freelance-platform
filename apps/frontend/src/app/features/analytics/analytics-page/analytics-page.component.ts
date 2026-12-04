@@ -67,8 +67,10 @@ export class AnalyticsPageComponent {
   protected readonly pendingApplications = signal<readonly AnalyticsCustomerApplication[]>([]);
   protected readonly pendingStatus = signal<AnalyticsRequestStatus>(AnalyticsRequestStatus.Idle);
 
+  protected readonly hasProfile = computed(() => this.authStore.profile() !== null);
+
   protected readonly userName = computed(() => {
-    const user = this.authStore.user();
+    const user = this.authStore.profile();
 
     return user ? formatUserName(user) : '';
   });
@@ -97,20 +99,20 @@ export class AnalyticsPageComponent {
     this.isFreelancer() ? 'Смотреть задачи' : 'Новая задача',
   );
 
-  protected readonly userBio = computed(() => this.authStore.user()?.bio ?? null);
+  protected readonly userBio = computed(() => this.authStore.profile()?.bio ?? null);
 
-  protected readonly userAvatarUrl = computed(() => this.authStore.user()?.avatarUrl ?? null);
+  protected readonly userAvatarUrl = computed(() => this.authStore.profile()?.avatarUrl ?? null);
 
-  protected readonly userRate = computed(() => this.authStore.user()?.rate ?? null);
+  protected readonly userRate = computed(() => this.authStore.profile()?.rate ?? null);
 
-  protected readonly rating = computed(() => this.authStore.user()?.rating ?? 0);
+  protected readonly rating = computed(() => this.authStore.profile()?.rating ?? 0);
 
   protected readonly reviewsCount = computed(
-    () => this.authStore.user()?.reviewsCount ?? 0,
+    () => this.authStore.profile()?.reviewsCount ?? 0,
   );
 
   protected readonly userSkills = computed(() =>
-    (this.authStore.user()?.skills ?? []).map((skill) => skill.name),
+    (this.authStore.profile()?.skills ?? []).map((skill) => skill.name),
   );
 
   constructor() {
@@ -123,6 +125,13 @@ export class AnalyticsPageComponent {
     if (role === UserRole.Client) {
       this.loadCustomerAnalytics();
     }
+
+    this.authStore
+      .loadProfile()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        error: () => undefined,
+      });
   }
 
   protected onHeaderAction(): void {

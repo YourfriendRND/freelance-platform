@@ -82,6 +82,7 @@ describe('ApplicationsPageComponent testing', () => {
     const authStore = {
       isAuthenticated: signal(true),
       user: signal<UserResponse | null>(mockFreelancerUserResponse),
+      profile: signal<UserResponse | null>(null),
       logout: vi.fn(),
     };
 

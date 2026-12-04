@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { of, Subject, throwError } from 'rxjs';
-import { AuthApi } from '@freelance-platform/client-api';
+import { AuthApi, UserApi } from '@freelance-platform/client-api';
 import { AuthStore } from '@freelance-platform/client-state';
 import {
   createMockUserResponse,
@@ -17,6 +17,9 @@ describe('AuthStore testing', () => {
     login: ReturnType<typeof vi.fn>;
     logout: ReturnType<typeof vi.fn>;
   };
+  let userApi: {
+    me: ReturnType<typeof vi.fn>;
+  };
 
   const user: UserResponse = mockClientUserResponse;
 
@@ -27,9 +30,14 @@ describe('AuthStore testing', () => {
 
   beforeEach(() => {
     authApi = { me: vi.fn(), login: vi.fn(), logout: vi.fn() };
+    userApi = { me: vi.fn() };
 
     TestBed.configureTestingModule({
-      providers: [AuthStore, { provide: AuthApi, useValue: authApi }],
+      providers: [
+        AuthStore,
+        { provide: AuthApi, useValue: authApi },
+        { provide: UserApi, useValue: userApi },
+      ],
     });
 
     store = TestBed.inject(AuthStore);
@@ -45,6 +53,7 @@ describe('AuthStore testing', () => {
 
     expect(isAuthenticated).toBe(true);
     expect(store.user()).toEqual(user);
+    expect(store.profile()).toBeNull();
     expect(store.isSessionResolved()).toBe(true);
   });
 
@@ -60,6 +69,7 @@ describe('AuthStore testing', () => {
 
     expect(isAuthenticated).toBe(false);
     expect(store.user()).toBeNull();
+    expect(store.profile()).toBeNull();
     expect(store.isSessionResolved()).toBe(true);
     expect(authApi.me).toHaveBeenCalledTimes(1);
   });
@@ -102,6 +112,7 @@ describe('AuthStore testing', () => {
     store.ensureSession().subscribe();
 
     expect(store.user()).toBeNull();
+    expect(store.profile()).toBeNull();
     expect(store.isAuthenticated()).toBe(false);
   });
 
@@ -131,6 +142,7 @@ describe('AuthStore testing', () => {
     expect(authApi.login).toHaveBeenCalledWith(loginBody);
     expect(result).toEqual(user);
     expect(store.user()).toEqual(user);
+    expect(store.profile()).toBeNull();
     expect(store.isAuthenticated()).toBe(true);
     expect(store.isSessionResolved()).toBe(true);
     expect(store.error()).toBeNull();
@@ -164,6 +176,7 @@ describe('AuthStore testing', () => {
     store.setUser(user);
 
     expect(store.user()).toEqual(user);
+    expect(store.profile()).toBeNull();
     expect(store.isAuthenticated()).toBe(true);
     expect(store.isSessionResolved()).toBe(true);
     expect(store.error()).toBeNull();
@@ -172,10 +185,12 @@ describe('AuthStore testing', () => {
 
   it('should clear the session to a resolved guest', () => {
     store.setUser(user);
+    store.setProfile(user);
 
     store.clear();
 
     expect(store.user()).toBeNull();
+    expect(store.profile()).toBeNull();
     expect(store.isAuthenticated()).toBe(false);
     expect(store.isSessionResolved()).toBe(true);
     expect(store.error()).toBeNull();
@@ -234,5 +249,64 @@ describe('AuthStore testing', () => {
     expect(store.isAuthenticated()).toBe(true);
     expect(store.error()).toBe('Сервис временно недоступен');
     expect(store.isLoading()).toBe(false);
+  });
+
+  it('should load the profile from /users/me without changing the session user', () => {
+    const sessionUser: UserResponse = createMockUserResponse({ firstName: 'Сессия' });
+    const profileUser: UserResponse = createMockUserResponse({
+      firstName: 'Профиль',
+      skills: [{ id: 'b4252672-a116-41ee-b78c-d694b236db32', name: 'TypeScript' }],
+    });
+
+    store.setUser(sessionUser);
+    userApi.me.mockReturnValue(of(profileUser));
+
+    let result: UserResponse | null = null;
+    store.loadProfile().subscribe((loaded) => {
+      result = loaded;
+    });
+
+    expect(userApi.me).toHaveBeenCalledTimes(1);
+    expect(result).toEqual(profileUser);
+    expect(store.profile()).toEqual(profileUser);
+    expect(store.user()).toEqual(sessionUser);
+  });
+
+  it('should keep the session when /users/me fails', () => {
+    store.setUser(user);
+    userApi.me.mockReturnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 500,
+            error: { message: 'Не удалось загрузить профиль' },
+          }),
+      ),
+    );
+
+    let thrownError: unknown = null;
+    store.loadProfile().subscribe({
+      error: (error: unknown) => {
+        thrownError = error;
+      },
+    });
+
+    expect(thrownError).toBeInstanceOf(HttpErrorResponse);
+    expect(store.user()).toEqual(user);
+    expect(store.profile()).toBeNull();
+    expect(store.isAuthenticated()).toBe(true);
+  });
+
+  it('should keep a loaded profile when /auth/me succeeds again', () => {
+    const profileUser: UserResponse = createMockUserResponse({ firstName: 'Профиль' });
+    const nextSessionUser: UserResponse = createMockUserResponse({ firstName: 'Сессия' });
+
+    store.setProfile(profileUser);
+    authApi.me.mockReturnValue(of(nextSessionUser));
+
+    store.ensureSession().subscribe();
+
+    expect(store.user()).toEqual(nextSessionUser);
+    expect(store.profile()).toEqual(profileUser);
   });
 });
