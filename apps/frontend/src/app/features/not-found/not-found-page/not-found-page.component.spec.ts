@@ -19,6 +19,7 @@ describe('NotFoundPageComponent testing', () => {
           useValue: {
             isAuthenticated: signal(false),
             user: signal<UserResponse | null>(null),
+            profile: signal<UserResponse | null>(null),
             logout: vi.fn(),
           },
         },

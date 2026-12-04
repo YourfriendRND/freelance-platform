@@ -12,6 +12,7 @@ describe('AppHeaderComponent testing', () => {
   let authStore: {
     isAuthenticated: ReturnType<typeof signal<boolean>>;
     user: ReturnType<typeof signal<UserResponse | null>>;
+    profile: ReturnType<typeof signal<UserResponse | null>>;
     logout: ReturnType<typeof vi.fn>;
   };
   let logoutResult: Subject<void>;
@@ -23,6 +24,7 @@ describe('AppHeaderComponent testing', () => {
     authStore = {
       isAuthenticated: signal(false),
       user: signal<UserResponse | null>(null),
+      profile: signal<UserResponse | null>(null),
       logout: vi.fn(() => logoutResult.asObservable()),
     };
 
@@ -89,5 +91,26 @@ describe('AppHeaderComponent testing', () => {
     profileButton.click();
 
     expect(navigate).toHaveBeenCalledWith(['/profile']);
+  });
+
+  it('should prefer the loaded profile name over the session user', () => {
+    const profileUser: UserResponse = {
+      ...user,
+      firstName: 'Мария',
+      lastName: 'Иванова',
+    };
+
+    authStore.isAuthenticated.set(true);
+    authStore.user.set(user);
+    fixture.detectChanges();
+
+    expect(root().textContent).toContain('Иван Петров');
+    expect(root().querySelector('.ui-header__logout')).not.toBeNull();
+
+    authStore.profile.set(profileUser);
+    fixture.detectChanges();
+
+    expect(root().textContent).toContain('Мария Иванова');
+    expect(root().textContent).not.toContain('Иван Петров');
   });
 });

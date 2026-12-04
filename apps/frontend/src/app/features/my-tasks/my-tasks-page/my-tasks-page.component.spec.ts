@@ -52,6 +52,7 @@ describe('MyTasksPageComponent testing', () => {
           useValue: {
             isAuthenticated: signal(true),
             user: signal<UserResponse | null>(mockClientUserResponse),
+            profile: signal<UserResponse | null>(null),
             logout: vi.fn(),
           },
         },
@@ -228,6 +229,7 @@ describe('MyTasksPageComponent address', () => {
           useValue: {
             isAuthenticated: signal(true),
             user: signal<UserResponse | null>(mockClientUserResponse),
+            profile: signal<UserResponse | null>(null),
             logout: vi.fn(),
           },
         },

@@ -7,7 +7,7 @@ import { SkillApi, UserApi } from '@freelance-platform/client-api';
 import { AuthStore } from '@freelance-platform/client-state';
 import { createMockUserResponse, MOCK_USER_EMAIL } from '@freelance-platform/shared-mock';
 import { UserResponse, UserRole } from '@freelance-platform/shared-types';
-import { Observable, of, throwError } from 'rxjs';
+import { Observable, of, tap, throwError } from 'rxjs';
 import { findButtonByLabel } from '../../../testing/button-by-label';
 import { setField } from '../../../testing/set-field';
 import { ProfileCardComponent } from '../profile-card/profile-card.component';
@@ -15,9 +15,9 @@ import { ProfilePageComponent } from './profile-page.component';
 
 describe('ProfilePageComponent testing', () => {
   let fixture: ComponentFixture<ProfilePageComponent>;
-  let setUser: ReturnType<typeof vi.fn>;
+  let setProfile: ReturnType<typeof vi.fn>;
+  let loadProfile: ReturnType<typeof vi.fn>;
   let userApi: {
-    me: ReturnType<typeof vi.fn>;
     update: ReturnType<typeof vi.fn>;
   };
 
@@ -38,9 +38,20 @@ describe('ProfilePageComponent testing', () => {
     user: UserResponse | null,
     response: Observable<UserResponse> = of(profileUser),
   ): Promise<void> {
-    setUser = vi.fn();
+    const profile = signal<UserResponse | null>(null);
+    setProfile = vi.fn((saved: UserResponse) => {
+      profile.set(saved);
+    });
+    loadProfile = vi.fn(() =>
+      response.pipe(
+        tap({
+          next: (loaded) => {
+            profile.set(loaded);
+          },
+        }),
+      ),
+    );
     userApi = {
-      me: vi.fn(() => response),
       update: vi.fn(() => of(profileUser)),
     };
 
@@ -53,8 +64,10 @@ describe('ProfilePageComponent testing', () => {
           useValue: {
             isAuthenticated: signal(user !== null),
             user: signal<UserResponse | null>(user),
+            profile,
             logout: vi.fn(),
-            setUser,
+            loadProfile,
+            setProfile,
           },
         },
         { provide: UserApi, useValue: userApi },
@@ -91,8 +104,7 @@ describe('ProfilePageComponent testing', () => {
 
     const card = profileCard();
 
-    expect(userApi.me).toHaveBeenCalledTimes(1);
-    expect(userApi.me).toHaveBeenCalledWith();
+    expect(loadProfile).toHaveBeenCalledTimes(1);
     expect(card?.displayName()).toBe('Иван Петров');
     expect(card?.email()).toBe(MOCK_USER_EMAIL);
     expect(card?.roleLabel()).toBe('Заказчик');
@@ -171,7 +183,7 @@ describe('ProfilePageComponent testing', () => {
   it('should skip the request when the session has no user', async () => {
     await setup(null);
 
-    expect(userApi.me).not.toHaveBeenCalled();
+    expect(loadProfile).not.toHaveBeenCalled();
     expect(profileCard()).toBeNull();
     expect(root().textContent).toContain('Не удалось загрузить профиль');
   });
@@ -188,8 +200,7 @@ describe('ProfilePageComponent testing', () => {
       ),
     );
 
-    expect(userApi.me).toHaveBeenCalledTimes(1);
-    expect(userApi.me).toHaveBeenCalledWith();
+    expect(loadProfile).toHaveBeenCalledTimes(1);
     expect(profileCard()).toBeNull();
     expect(root().querySelector('app-profile-statistics')).toBeNull();
     expect(root().textContent).toContain('Пользователь не найден');
@@ -204,11 +215,11 @@ describe('ProfilePageComponent testing', () => {
     fixture.detectChanges();
 
     expect(userApi.update).not.toHaveBeenCalled();
-    expect(setUser).not.toHaveBeenCalled();
+    expect(setProfile).not.toHaveBeenCalled();
     expect(findButtonByLabel(root(), 'Редактировать').textContent?.trim()).toBe('Редактировать');
   });
 
-  it('should save the customer profile and update the session', async () => {
+  it('should save the customer profile and update the stored profile', async () => {
     const updatedUser: UserResponse = {
       ...profileUser,
       firstName: 'Мария',
@@ -233,7 +244,7 @@ describe('ProfilePageComponent testing', () => {
       bio: null,
       birthday: null,
     });
-    expect(setUser).toHaveBeenCalledWith(updatedUser);
+    expect(setProfile).toHaveBeenCalledWith(updatedUser);
     expect(profileCard()?.displayName()).toBe('Мария');
   });
 
@@ -262,7 +273,7 @@ describe('ProfilePageComponent testing', () => {
       freelancer.id,
       expect.objectContaining({ firstName: 'Мария', skills: ['TypeScript'] }),
     );
-    expect(setUser).toHaveBeenCalledWith({ ...updatedUser, skills });
+    expect(setProfile).toHaveBeenCalledWith({ ...updatedUser, skills });
     expect(profileCard()?.skills()).toEqual(['TypeScript']);
     expect(root().textContent).toContain('TypeScript');
   });
@@ -297,7 +308,7 @@ describe('ProfilePageComponent testing', () => {
       freelancer.id,
       expect.objectContaining({ skills: ['TypeScript', 'Angular'] }),
     );
-    expect(setUser).toHaveBeenCalledWith(updatedUser);
+    expect(setProfile).toHaveBeenCalledWith(updatedUser);
     expect(profileCard()?.skills()).toEqual(['TypeScript', 'Angular']);
     expect(root().textContent).toContain('Angular');
   });

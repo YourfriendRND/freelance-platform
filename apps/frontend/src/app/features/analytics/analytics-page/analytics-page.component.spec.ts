@@ -30,6 +30,8 @@ describe('AnalyticsPageComponent testing', () => {
   let authStore: {
     isAuthenticated: ReturnType<typeof signal<boolean>>;
     user: ReturnType<typeof signal<UserResponse | null>>;
+    profile: ReturnType<typeof signal<UserResponse | null>>;
+    loadProfile: ReturnType<typeof vi.fn>;
     logout: ReturnType<typeof vi.fn>;
   };
   let getStats: ReturnType<typeof vi.fn>;
@@ -102,9 +104,15 @@ describe('AnalyticsPageComponent testing', () => {
   };
 
   async function setup(user: UserResponse): Promise<void> {
+    const profileSignal = signal<UserResponse | null>(null);
     authStore = {
       isAuthenticated: signal(true),
       user: signal<UserResponse | null>(user),
+      profile: profileSignal,
+      loadProfile: vi.fn(() => {
+        profileSignal.set(user);
+        return of(user);
+      }),
       logout: vi.fn(),
     };
     getStats = vi.fn(() => of(stats));
@@ -143,6 +151,7 @@ describe('AnalyticsPageComponent testing', () => {
     });
 
     it('should render a personalized greeting and create button', () => {
+      expect(authStore.loadProfile).toHaveBeenCalledTimes(1);
       expect(root().textContent).toContain('С возвращением, Иван Петров!');
       expect(root().textContent).toContain('Вот что происходит с вашими задачами');
       expect(root().textContent).toContain('Новая задача');
@@ -260,12 +269,22 @@ describe('AnalyticsPageComponent testing', () => {
       expect(findMine).not.toHaveBeenCalled();
     });
 
-    it('should show the empty skill label when the session has no skills', () => {
-      authStore.user.set({ ...freelancer, skills: [] });
+    it('should show the empty skill label when the profile has no skills', () => {
+      authStore.profile.set({ ...freelancer, skills: [] });
       fixture.detectChanges();
 
       expect(root().textContent).toContain('Навыки не указаны');
       expect(root().textContent).not.toContain('TypeScript');
+    });
+
+    it('should keep the profile card when only the session user changes', () => {
+      authStore.user.set({ ...freelancer, firstName: 'Сессия', skills: [] });
+      fixture.detectChanges();
+
+      expect(root().querySelector('.analytics-profile__name')?.textContent?.trim()).toBe(
+        'Иван Петров',
+      );
+      expect(root().textContent).toContain('TypeScript');
     });
 
     it('should navigate to the task list from the header button', () => {
