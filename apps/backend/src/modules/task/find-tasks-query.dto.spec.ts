@@ -3,6 +3,7 @@ import { validate, ValidationError } from 'class-validator';
 import { FindTasksQueryDto } from '@freelance-platform/shared-dto';
 import {
   PAGINATION_MAX_LIMIT,
+  TASK_SEARCH_MAX_LENGTH,
   TaskSort,
   TaskStatus,
 } from '@freelance-platform/shared-types';
@@ -117,5 +118,34 @@ describe('FindTasksQueryDto testing', () => {
     const errors = await validate(dto);
 
     expect(errors).toHaveLength(0);
+  });
+
+  it('should trim search and drop an empty value', async () => {
+    const trimmed = dtoFrom({ search: '  лендинг  ' });
+    const empty = dtoFrom({ search: '' });
+    const blank = dtoFrom({ search: '   ' });
+
+    expect(await validate(trimmed)).toHaveLength(0);
+    expect(trimmed.search).toBe('лендинг');
+    expect(await validate(empty)).toHaveLength(0);
+    expect(empty.search).toBeUndefined();
+    expect(await validate(blank)).toHaveLength(0);
+    expect(blank.search).toBeUndefined();
+  });
+
+  it('should keep a search of max length and cut a longer one', async () => {
+    const maxSearch = 'а'.repeat(TASK_SEARCH_MAX_LENGTH);
+    const exact = dtoFrom({ search: maxSearch, status: TaskStatus.Open });
+    const longer = dtoFrom({
+      search: `${maxSearch}хвост`,
+      status: TaskStatus.Open,
+    });
+
+    expect(await validate(exact)).toHaveLength(0);
+    expect(exact.search).toBe(maxSearch);
+    expect(exact.status).toBe(TaskStatus.Open);
+    expect(await validate(longer)).toHaveLength(0);
+    expect(longer.search).toBe(maxSearch);
+    expect(longer.status).toBe(TaskStatus.Open);
   });
 });

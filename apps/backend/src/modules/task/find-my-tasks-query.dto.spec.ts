@@ -1,7 +1,7 @@
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { FindMyTasksQueryDto } from '@freelance-platform/shared-dto';
-import { TaskStatus } from '@freelance-platform/shared-types';
+import { TASK_SEARCH_MAX_LENGTH, TaskStatus } from '@freelance-platform/shared-types';
 
 function dtoFrom(payload: Record<string, unknown>): FindMyTasksQueryDto {
   return plainToInstance(FindMyTasksQueryDto, payload);
@@ -48,5 +48,19 @@ describe('FindMyTasksQueryDto testing', () => {
     expect(dto.budgetMax).toBe(5000);
     expect(dto.page).toBe(2);
     expect(dto.limit).toBe(10);
+  });
+
+  it('should trim and cut search to the max length', async () => {
+    const maxSearch = 'а'.repeat(TASK_SEARCH_MAX_LENGTH);
+    const dto = dtoFrom({
+      search: `  ${maxSearch}хвост  `,
+      status: TaskStatus.Draft,
+    });
+
+    const errors = await validate(dto);
+
+    expect(errors).toHaveLength(0);
+    expect(dto.search).toBe(maxSearch);
+    expect(dto.status).toBe(TaskStatus.Draft);
   });
 });

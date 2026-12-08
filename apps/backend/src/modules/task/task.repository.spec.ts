@@ -44,6 +44,7 @@ describe('TaskRepository findAll testing', () => {
     const [selectCall, countCall] = database.query.mock.calls;
 
     expect(selectCall[0]).toContain('status IN ($1, $2)');
+    expect(selectCall[0]).not.toContain('ILIKE');
     expect(selectCall[0]).toContain('ORDER BY tasks.created_at DESC, tasks.id DESC');
     expect(selectCall[0]).toContain('AS applications_count');
     expect(selectCall[0]).toContain('AS views_count');
@@ -101,6 +102,55 @@ describe('TaskRepository findAll testing', () => {
       50000,
       5,
       5,
+    ]);
+  });
+
+  it('should search title and description and escape like wildcards', async () => {
+    database.query
+      .mockReset()
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [{ total: '0' }] });
+
+    await repository.findAll({
+      categoryId: taskRow.category_id,
+      budgetMin: 10000,
+      budgetMax: 50000,
+      search: '100%_a\\b',
+      page: 2,
+      limit: 5,
+    });
+
+    const [selectCall, countCall] = database.query.mock.calls;
+    const [sql, params] = selectCall;
+    const pattern = '%100\\%\\_a\\\\b%';
+
+    expect(sql).toContain('category_id = $1');
+    expect(sql).toContain('status IN ($2, $3)');
+    expect(sql).toContain('budget_min >= $4');
+    expect(sql).toContain('budget_max <= $5');
+    expect(sql).toContain(
+      `(title ILIKE $6 ESCAPE '\\' OR description ILIKE $6 ESCAPE '\\')`,
+    );
+    expect(sql).toContain('LIMIT $7');
+    expect(sql).toContain('OFFSET $8');
+    expect(params).toEqual([
+      taskRow.category_id,
+      TaskStatus.Open,
+      TaskStatus.Closed,
+      10000,
+      50000,
+      pattern,
+      5,
+      5,
+    ]);
+    expect(countCall[0]).toContain('title ILIKE $6');
+    expect(countCall[1]).toEqual([
+      taskRow.category_id,
+      TaskStatus.Open,
+      TaskStatus.Closed,
+      10000,
+      50000,
+      pattern,
     ]);
   });
 
@@ -186,6 +236,27 @@ describe('TaskRepository findAll testing', () => {
     expect(result.items[0].hasApplied).toBeUndefined();
     expect(result.items[0].applicationsCount).toBe(0);
     expect(result.items[0].viewsCount).toBe(1);
+  });
+
+  it('should search the customer tasks by title and description', async () => {
+    database.query
+      .mockReset()
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [{ total: '0' }] });
+
+    await repository.findAllByCustomer(taskRow.customer_id, {
+      search: 'лендинг',
+    });
+
+    const [sql, params] = database.query.mock.calls[0];
+
+    expect(sql).toContain('customer_id = $1');
+    expect(sql).toContain(
+      `(title ILIKE $2 ESCAPE '\\' OR description ILIKE $2 ESCAPE '\\')`,
+    );
+    expect(sql).not.toContain('status IN');
+    expect(params[0]).toBe(taskRow.customer_id);
+    expect(params[1]).toBe('%лендинг%');
   });
 
   it('should add hasApplied when loading one task for a performer', async () => {
