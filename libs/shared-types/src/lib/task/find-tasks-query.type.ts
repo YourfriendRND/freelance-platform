@@ -7,6 +7,7 @@ export type FindTasksQuery = {
   budgetMin?: number;
   budgetMax?: number;
   sort?: TaskSort;
+  search?: string;
   page?: number;
   limit?: number;
 };

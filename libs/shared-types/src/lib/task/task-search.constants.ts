@@ -1,0 +1,1 @@
+export const TASK_SEARCH_MAX_LENGTH = 255;
