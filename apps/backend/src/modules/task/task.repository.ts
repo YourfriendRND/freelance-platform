@@ -15,6 +15,7 @@ import {
   TaskStatus,
   UpdateTaskRecord,
 } from '@freelance-platform/shared-types';
+import { escapeLikePattern } from '../../common/escape-like-pattern';
 import { DatabaseClient } from '../../database/database.client';
 
 const TASK_UPDATE_COLUMNS = {
@@ -66,6 +67,7 @@ type TaskPageQuery = {
   status?: string;
   budgetMin?: number;
   budgetMax?: number;
+  search?: string;
   sort?: TaskSort;
   page?: number;
   limit?: number;
@@ -198,6 +200,7 @@ export class TaskRepository {
       status,
       budgetMin,
       budgetMax,
+      search,
       sort,
       page = PAGINATION_DEFAULT_PAGE,
       limit = PAGINATION_DEFAULT_LIMIT,
@@ -238,6 +241,15 @@ export class TaskRepository {
     if (budgetMax !== undefined) {
       values.push(budgetMax);
       conditions.push(`budget_max <= $${values.length}`);
+    }
+
+    if (search !== undefined) {
+      values.push(`%${escapeLikePattern(search)}%`);
+      const searchPlaceholder = `$${values.length}`;
+
+      conditions.push(
+        `(title ILIKE ${searchPlaceholder} ESCAPE '\\' OR description ILIKE ${searchPlaceholder} ESCAPE '\\')`,
+      );
     }
 
     const whereClause = conditions.length

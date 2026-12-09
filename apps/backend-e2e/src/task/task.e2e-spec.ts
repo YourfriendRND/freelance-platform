@@ -1,6 +1,7 @@
 import axios from 'axios';
 import {
   PAGINATION_MAX_LIMIT,
+  TASK_SEARCH_MAX_LENGTH,
   TaskExecutionType,
   TaskSort,
   TaskStatus,
@@ -813,6 +814,109 @@ describe('Task module e2e testing', () => {
       const guestRes = await axios.get('/api/tasks/stats');
 
       expect(guestRes.status).toBe(401);
+    });
+  });
+
+  describe('list: search', () => {
+    const token = `Srch${Date.now().toString(36)}`;
+    const title = `${token}${'я'.repeat(TASK_SEARCH_MAX_LENGTH)}`.slice(0, TASK_SEARCH_MAX_LENGTH);
+    const draftToken = `${token}draft`;
+    let sessionCookie: string;
+    let categoryId: string;
+    let openTaskId: string;
+    let draftTaskId: string;
+
+    it('setup: should create an open task and a draft', async () => {
+      const client = await joinAndLogin(UserRole.Client);
+      const categoriesRes = await axios.get('/api/task-categories');
+
+      expect(categoriesRes.status).toBe(200);
+
+      const [category] = categoriesRes.data;
+      sessionCookie = client.sessionCookie;
+      categoryId = category.id;
+
+      const openRes = await axios.post(
+        '/api/tasks',
+        {
+          ...createTaskBody(categoryId),
+          title,
+          status: TaskStatus.Open,
+        },
+        { headers: { Cookie: sessionCookie } },
+      );
+      const draftRes = await axios.post(
+        '/api/tasks',
+        {
+          ...createTaskBody(categoryId),
+          title: `${draftToken} черновик`,
+          status: TaskStatus.Draft,
+        },
+        { headers: { Cookie: sessionCookie } },
+      );
+
+      expect(openRes.status).toBe(201);
+      expect(draftRes.status).toBe(201);
+      openTaskId = openRes.data.id;
+      draftTaskId = draftRes.data.id;
+    });
+
+    it('list: should find an open task by a title fragment in another case', async () => {
+      const listRes = await axios.get('/api/tasks', {
+        params: { search: token.toLowerCase() },
+      });
+      const found = listRes.data.items.find((task: { id: string }) => task.id === openTaskId);
+
+      expect(listRes.status).toBe(200);
+      expect(found).toMatchObject({ id: openTaskId, status: TaskStatus.Open });
+    });
+
+    it('list: should not treat a percent sign as a match-all pattern', async () => {
+      const allRes = await axios.get('/api/tasks');
+      const percentRes = await axios.get('/api/tasks', { params: { search: '%' } });
+
+      expect(percentRes.status).toBe(200);
+      expect(percentRes.data.total).toBeLessThan(allRes.data.total);
+    });
+
+    it('list: should ignore a blank search', async () => {
+      const allRes = await axios.get('/api/tasks');
+      const blankRes = await axios.get('/api/tasks', { params: { search: '   ' } });
+
+      expect(blankRes.status).toBe(200);
+      expect(blankRes.data.total).toBe(allRes.data.total);
+    });
+
+    it('list: should cut a long search and keep the status filter', async () => {
+      const listRes = await axios.get('/api/tasks', {
+        params: {
+          search: `${title}хвост`,
+          status: TaskStatus.Open,
+        },
+      });
+
+      expect(listRes.status).toBe(200);
+      expect(
+        listRes.data.items.every(
+          (task: { status: TaskStatus }) => task.status === TaskStatus.Open,
+        ),
+      ).toBe(true);
+      expect(listRes.data.items.some((task: { id: string }) => task.id === openTaskId)).toBe(true);
+    });
+
+    it('my: should find a draft for the owner and hide it from the public list', async () => {
+      const myRes = await axios.get('/api/tasks/my', {
+        params: { search: draftToken },
+        headers: { Cookie: sessionCookie },
+      });
+      const publicRes = await axios.get('/api/tasks', {
+        params: { search: draftToken },
+      });
+
+      expect(myRes.status).toBe(200);
+      expect(myRes.data.items.some((task: { id: string }) => task.id === draftTaskId)).toBe(true);
+      expect(publicRes.status).toBe(200);
+      expect(publicRes.data.total).toBe(0);
     });
   });
 });

@@ -11,6 +11,7 @@ export * from './task-category.entity';
 export * from './task-client.type';
 export * from './task-state.type';
 export * from './task-view.type';
+export * from './task-search.constants';
 export * from './find-tasks-query.type';
 export * from './find-my-tasks-query.type';
 export * from './customer-task-stats.type';

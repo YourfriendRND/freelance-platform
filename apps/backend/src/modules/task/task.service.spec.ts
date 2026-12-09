@@ -174,6 +174,7 @@ describe('TaskService testing', () => {
       status: TaskStatus.Open,
       budgetMin: 10000,
       budgetMax: 50000,
+      search: 'лендинг',
       sort: TaskSort.Newest,
       page: 2,
       limit: 10,
@@ -195,6 +196,7 @@ describe('TaskService testing', () => {
       status: TaskStatus.Open,
       budgetMin: 10000,
       budgetMax: 50000,
+      search: 'лендинг',
       sort: TaskSort.Newest,
       page: 2,
       limit: 10,
@@ -273,6 +275,7 @@ describe('TaskService testing', () => {
   it('should return the customer tasks including a draft filter', async () => {
     const query = Object.assign(new FindMyTasksQueryDto(), {
       status: TaskStatus.Draft,
+      search: 'лендинг',
     });
     const paginated = { items: [task], total: 1, page: 1, limit: 20 };
     taskRepository.findAllByCustomer.mockResolvedValue(paginated);
@@ -282,7 +285,7 @@ describe('TaskService testing', () => {
     expect(result).toBe(paginated);
     expect(taskRepository.findAllByCustomer).toHaveBeenCalledWith(
       customerId,
-      expect.objectContaining({ status: TaskStatus.Draft }),
+      expect.objectContaining({ status: TaskStatus.Draft, search: 'лендинг' }),
     );
   });
 

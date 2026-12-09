@@ -1,10 +1,11 @@
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsEnum,
   IsIn,
   IsInt,
   IsOptional,
+  IsString,
   IsUUID,
   Max,
   Min,
@@ -16,10 +17,12 @@ import {
   PAGINATION_MAX_LIMIT,
   PUBLIC_TASK_STATUSES,
   PublicTaskStatus,
+  TASK_SEARCH_MAX_LENGTH,
   TaskSort,
   TaskStatus,
 } from '@freelance-platform/shared-types';
 import { IsGreaterThan } from './is-greater-than.decorator';
+import { normalizeTaskSearch } from './normalize-task-search';
 
 export class FindTasksQueryFieldsDto {
   @ApiPropertyOptional({
@@ -63,6 +66,16 @@ export class FindTasksQueryFieldsDto {
   @IsOptional()
   @IsEnum(TaskSort)
   sort?: TaskSort;
+
+  @ApiPropertyOptional({
+    description: 'Поиск по названию или описанию, строка длиннее 255 символов обрезается',
+    example: 'лендинг',
+    maxLength: TASK_SEARCH_MAX_LENGTH,
+  })
+  @Transform(({ value }) => normalizeTaskSearch(value))
+  @IsOptional()
+  @IsString()
+  search?: string;
 
   @ApiPropertyOptional({
     description: 'Номер страницы',

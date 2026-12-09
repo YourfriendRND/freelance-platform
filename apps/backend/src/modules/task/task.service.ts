@@ -70,12 +70,13 @@ export class TaskService {
     query: FindTasksQueryDto,
     authUser?: AuthUserPayload,
   ): Promise<PaginationResult<TaskEntity>> {
-    const { categoryId, status, budgetMin, budgetMax, sort, page, limit } = query;
+    const { categoryId, status, budgetMin, budgetMax, search, sort, page, limit } = query;
     const filters = {
       categoryId,
       status,
       budgetMin,
       budgetMax,
+      search,
       sort,
       page,
       limit,
@@ -116,13 +117,14 @@ export class TaskService {
       throw new ForbiddenException('Смотреть свои задачи может только заказчик');
     }
 
-    const { categoryId, status, budgetMin, budgetMax, sort, page, limit } = query;
+    const { categoryId, status, budgetMin, budgetMax, search, sort, page, limit } = query;
 
     const customerTasks = await this.taskRepository.findAllByCustomer(customerId, {
       categoryId,
       status,
       budgetMin,
       budgetMax,
+      search,
       sort,
       page,
       limit,
