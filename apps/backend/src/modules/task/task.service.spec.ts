@@ -100,7 +100,7 @@ describe('TaskService testing', () => {
       findAll: vi.fn(),
       findAllByCustomer: vi.fn(),
       findById: vi.fn(),
-      recordView: vi.fn(),
+      recordView: vi.fn().mockResolvedValue(0),
       update: vi.fn(),
       deleteById: vi.fn(),
       countCustomerStats: vi.fn(),
@@ -237,39 +237,56 @@ describe('TaskService testing', () => {
 
   it('should pass performer id when loading one task for a freelancer', async () => {
     const openTask = new TaskEntity({ ...task, status: TaskStatus.Open });
+    openTask.viewsCount = 0;
     taskRepository.findById.mockResolvedValue(openTask);
+    taskRepository.recordView.mockResolvedValue(1);
 
     const result = await service.findOne(taskId, freelancerAuthUser);
 
     expect(result).toBe(openTask);
+    expect(result.viewsCount).toBe(1);
     expect(taskRepository.recordView).toHaveBeenCalledWith(freelancerId, taskId);
     expect(taskRepository.findById).toHaveBeenCalledWith(taskId, freelancerId);
-    expect(taskRepository.findById).toHaveBeenCalledTimes(2);
+    expect(taskRepository.findById).toHaveBeenCalledTimes(1);
   });
 
-  it('should load one task without performer id for a customer', async () => {
-    taskRepository.findById.mockResolvedValue(task);
-
-    await service.findOne(taskId, authUser);
-
-    expect(taskRepository.recordView).toHaveBeenCalledWith(customerId, taskId);
-    expect(taskRepository.findById).toHaveBeenCalledWith(taskId);
-    expect(taskRepository.findById).toHaveBeenCalledTimes(2);
-  });
-
-  it('should return the task loaded after the view is recorded', async () => {
+  it('should not record a view when the customer is the owner', async () => {
     const openTask = new TaskEntity({ ...task, status: TaskStatus.Open });
-    const viewedTask = new TaskEntity({ ...task, status: TaskStatus.Open });
-    openTask.viewsCount = 0;
-    viewedTask.viewsCount = 1;
-    taskRepository.findById
-      .mockResolvedValueOnce(openTask)
-      .mockResolvedValueOnce(viewedTask);
+    taskRepository.findById.mockResolvedValue(openTask);
 
     const result = await service.findOne(taskId, authUser);
 
-    expect(taskRepository.recordView).toHaveBeenCalledWith(customerId, taskId);
-    expect(result).toBe(viewedTask);
+    expect(result).toBe(openTask);
+    expect(taskRepository.recordView).not.toHaveBeenCalled();
+    expect(taskRepository.findById).toHaveBeenCalledWith(taskId);
+    expect(taskRepository.findById).toHaveBeenCalledTimes(1);
+  });
+
+  it('should set viewsCount from the recorded view', async () => {
+    const otherCustomerId = '08e1cdfb-295e-4150-b297-bbd3d514d77a';
+    const otherClientAuthUser: AuthUserPayload = {
+      user: new UserEntity({
+        id: otherCustomerId,
+        email: 'other-client@example.com',
+        firstName: 'Anna',
+        role: UserRole.Client,
+        createdAt: new Date('2026-08-19'),
+        updatedAt: new Date('2026-08-19'),
+      }),
+      sessionId: '3a97706c-73df-4346-b252-089db7b081b0',
+      token: 'test-other-client-token-3',
+    };
+    const openTask = new TaskEntity({ ...task, status: TaskStatus.Open });
+    openTask.viewsCount = 0;
+    taskRepository.findById.mockResolvedValue(openTask);
+    taskRepository.recordView.mockResolvedValue(4);
+
+    const result = await service.findOne(taskId, otherClientAuthUser);
+
+    expect(result).toBe(openTask);
+    expect(result.viewsCount).toBe(4);
+    expect(taskRepository.recordView).toHaveBeenCalledWith(otherCustomerId, taskId);
+    expect(taskRepository.findById).toHaveBeenCalledTimes(1);
   });
 
   it('should return the customer tasks including a draft filter', async () => {
@@ -437,6 +454,8 @@ describe('TaskService testing', () => {
       const result = await service.findOne(taskId, authUser);
 
       expect(result).toBe(task);
+      expect(taskRepository.recordView).not.toHaveBeenCalled();
+      expect(taskRepository.findById).toHaveBeenCalledTimes(1);
     });
 
     it('should hide a draft from a guest', async () => {
@@ -473,7 +492,9 @@ describe('TaskService testing', () => {
       const result = await service.findOne(taskId, otherClientAuthUser);
 
       expect(result).toBe(openTask);
+      expect(taskRepository.recordView).toHaveBeenCalledWith(otherClientAuthUser.user.id, taskId);
       expect(taskRepository.findById).toHaveBeenCalledWith(taskId);
+      expect(taskRepository.findById).toHaveBeenCalledTimes(1);
     });
 
     it('should return a closed task to a guest', async () => {
@@ -483,6 +504,7 @@ describe('TaskService testing', () => {
       const result = await service.findOne(taskId);
 
       expect(result).toBe(closedTask);
+      expect(taskRepository.recordView).not.toHaveBeenCalled();
     });
 
     it('should return a closed task to a freelancer', async () => {
@@ -492,10 +514,12 @@ describe('TaskService testing', () => {
       const result = await service.findOne(taskId, freelancerAuthUser);
 
       expect(result).toBe(closedTask);
+      expect(taskRepository.recordView).toHaveBeenCalledWith(freelancerAuthUser.user.id, taskId);
       expect(taskRepository.findById).toHaveBeenCalledWith(
         taskId,
         freelancerAuthUser.user.id,
       );
+      expect(taskRepository.findById).toHaveBeenCalledTimes(1);
     });
 
     it('should return a closed task to another customer', async () => {
@@ -505,7 +529,9 @@ describe('TaskService testing', () => {
       const result = await service.findOne(taskId, otherClientAuthUser);
 
       expect(result).toBe(closedTask);
+      expect(taskRepository.recordView).toHaveBeenCalledWith(otherClientAuthUser.user.id, taskId);
       expect(taskRepository.findById).toHaveBeenCalledWith(taskId);
+      expect(taskRepository.findById).toHaveBeenCalledTimes(1);
     });
 
     it('should throw ForbiddenException when freelancer creates a task', async () => {

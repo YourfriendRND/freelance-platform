@@ -310,18 +310,20 @@ describe('TaskRepository recordView testing', () => {
   const taskId = '5c8e1a97-0a01-4b62-8d11-7e9f0a1b2c01';
 
   beforeEach(() => {
-    database = { query: vi.fn().mockResolvedValue({ rows: [] }) };
+    database = { query: vi.fn().mockResolvedValue({ rows: [{ views_count: '3' }] }) };
     repository = new TaskRepository(database as unknown as DatabaseClient);
   });
 
-  it('should insert a view and refresh updated_at on conflict', async () => {
-    await repository.recordView(userId, taskId);
-
+  it('should insert a view and return the current views count', async () => {
+    const viewsCount = await repository.recordView(userId, taskId);
     const [sql, params] = database.query.mock.calls[0];
 
+    expect(viewsCount).toBe(3);
     expect(sql).toContain('INSERT INTO task_views (user_id, task_id)');
     expect(sql).toContain('ON CONFLICT (user_id, task_id)');
     expect(sql).toContain('DO UPDATE SET updated_at = now()');
+    expect(sql).toContain('created_at = updated_at');
+    expect(sql).toContain('AS views_count');
     expect(params).toEqual([userId, taskId]);
   });
 });

@@ -572,7 +572,7 @@ describe('Task module e2e testing', () => {
 
       expect(customerGetRes.status).toBe(200);
       expect(customerGetRes.data).not.toHaveProperty('hasApplied');
-      expect(customerGetRes.data.viewsCount).toBe(1);
+      expect(customerGetRes.data.viewsCount).toBe(0);
     });
 
     it('freelancer should receive hasApplied on the list and the card', async () => {
@@ -583,7 +583,7 @@ describe('Task module e2e testing', () => {
       expect(beforeRes.status).toBe(200);
       expect(beforeRes.data.hasApplied).toBe(false);
       expect(beforeRes.data.applicationsCount).toBe(0);
-      expect(beforeRes.data.viewsCount).toBe(2);
+      expect(beforeRes.data.viewsCount).toBe(1);
 
       const applyRes = await axios.post(
         '/api/task-applications',
@@ -601,7 +601,7 @@ describe('Task module e2e testing', () => {
       expect(listRes.status).toBe(200);
       expect(listed.hasApplied).toBe(true);
       expect(listed.applicationsCount).toBe(1);
-      expect(listed.viewsCount).toBe(2);
+      expect(listed.viewsCount).toBe(1);
       expect(listed.author).toMatchObject({
         id: client.userId,
         rating: 0,
@@ -616,7 +616,7 @@ describe('Task module e2e testing', () => {
       expect(getRes.status).toBe(200);
       expect(getRes.data.hasApplied).toBe(true);
       expect(getRes.data.applicationsCount).toBe(1);
-      expect(getRes.data.viewsCount).toBe(2);
+      expect(getRes.data.viewsCount).toBe(1);
       expect(getRes.data.author).not.toHaveProperty('skills');
     });
   });
@@ -647,6 +647,13 @@ describe('Task module e2e testing', () => {
 
       const { id: openId } = openRes.data;
       const { id: draftId } = draftRes.data;
+      const ownerOpenRes = await axios.get(`/api/tasks/${openId}`, {
+        headers: { Cookie: client.sessionCookie },
+      });
+
+      expect(ownerOpenRes.status).toBe(200);
+      expect(ownerOpenRes.data.viewsCount).toBe(0);
+
       const guestRes = await axios.get(`/api/tasks/${openId}`);
 
       expect(guestRes.status).toBe(200);
@@ -686,7 +693,7 @@ describe('Task module e2e testing', () => {
       expect(hiddenRes.status).toBe(404);
       expect(hiddenRes.data.message).toBe(`Задача с "${draftId}" не найдена`);
       expect(ownerRes.status).toBe(200);
-      expect(ownerRes.data.viewsCount).toBe(1);
+      expect(ownerRes.data.viewsCount).toBe(0);
     });
   });
 
