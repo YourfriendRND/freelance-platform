@@ -35,6 +35,10 @@ type TaskCountRow = {
   total: string;
 };
 
+type TaskViewCountRow = {
+  views_count: string;
+};
+
 type TaskStatusCountRow = {
   status: string;
   task_count: string;
@@ -396,16 +400,27 @@ export class TaskRepository {
     return TaskEntity.fromDb(row);
   }
 
-  async recordView(userId: string, taskId: string): Promise<void> {
-    await this.database.query(
+  async recordView(userId: string, taskId: string): Promise<number> {
+    const { rows } = await this.database.query<TaskViewCountRow>(
       `
-        INSERT INTO task_views (user_id, task_id)
-        VALUES ($1, $2)
-        ON CONFLICT (user_id, task_id)
-        DO UPDATE SET updated_at = now()
+        WITH recorded AS (
+          INSERT INTO task_views (user_id, task_id)
+          VALUES ($1, $2)
+          ON CONFLICT (user_id, task_id)
+          DO UPDATE SET updated_at = now()
+          RETURNING (created_at = updated_at) AS inserted
+        )
+        SELECT (
+          (SELECT COUNT(*) FROM task_views WHERE task_views.task_id = $2)
+          + CASE WHEN recorded.inserted THEN 1 ELSE 0 END
+        )::int AS views_count
+        FROM recorded
       `,
       [userId, taskId],
     );
+    const [row] = rows;
+
+    return Number(row?.views_count ?? 0);
   }
 
   async update(id: string, patch: UpdateTaskRecord): Promise<TaskEntity | null> {

@@ -172,24 +172,13 @@ export class TaskService {
       throw new NotFoundException(`Задача с "${id}" не найдена`);
     }
 
-    if (!authUser) {
-      const { author } = task;
+    const userId = authUser?.user.id;
 
-      if (author?.id) {
-        const { rating, reviewsCount } = await this.reviewService.getStats(author.id);
-        author.rating = rating;
-        author.reviewsCount = reviewsCount;
-      }
-
-      return task;
+    if (userId && userId !== customerId) {
+      task.viewsCount = await this.taskRepository.recordView(userId, id);
     }
 
-    const { user: { id: userId } } = authUser;
-
-    await this.taskRepository.recordView(userId, id);
-
-    const viewed = await this.getTask(id, performerId);
-    const { author } = viewed;
+    const { author } = task;
 
     if (author?.id) {
       const { rating, reviewsCount } = await this.reviewService.getStats(author.id);
@@ -197,7 +186,7 @@ export class TaskService {
       author.reviewsCount = reviewsCount;
     }
 
-    return viewed;
+    return task;
   }
 
   async getTask(id: string, performerId?: string): Promise<TaskEntity> {
