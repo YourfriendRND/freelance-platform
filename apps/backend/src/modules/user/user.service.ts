@@ -15,6 +15,7 @@ import { SkillService } from '../skill/skill.service';
 
 type FindUserOptions = {
   withSkills?: boolean;
+  withStats?: boolean;
 };
 
 @Injectable()
@@ -27,7 +28,10 @@ export class UserService {
     private readonly reviewService: ReviewService,
   ) {}
 
-  async findOne(id: string, { withSkills = false }: FindUserOptions = {}): Promise<UserEntity> {
+  async findOne(
+    id: string,
+    { withSkills = false, withStats = false }: FindUserOptions = {},
+  ): Promise<UserEntity> {
     const user = await this.userRepository.findById(id);
 
     if (!user) {
@@ -38,9 +42,11 @@ export class UserService {
       user.skills = await this.skillService.findByUserId(user.id);
     }
 
-    const { rating, reviewsCount } = await this.reviewService.getStats(user.id);
-    user.rating = rating;
-    user.reviewsCount = reviewsCount;
+    if (withStats) {
+      const { rating, reviewsCount } = await this.reviewService.getStats(user.id);
+      user.rating = rating;
+      user.reviewsCount = reviewsCount;
+    }
 
     return user;
   }
@@ -51,10 +57,6 @@ export class UserService {
     if (!user) {
       throw new NotFoundException(`Пользователь с "${email}" не найден`);
     }
-
-    const { rating, reviewsCount } = await this.reviewService.getStats(user.id);
-    user.rating = rating;
-    user.reviewsCount = reviewsCount;
 
     return user;
   }
@@ -105,7 +107,7 @@ export class UserService {
     const hasProfilePatch = Object.keys(patch).length > 0;
 
     if (!hasProfilePatch && skills === undefined) {
-      return this.findOne(id);
+      return this.findOne(id, { withStats: true });
     }
 
     const user = hasProfilePatch

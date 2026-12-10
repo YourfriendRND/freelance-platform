@@ -43,7 +43,7 @@ export class UserController {
   })
   async getMe(@CurrentUser() authUser: AuthUserPayload): Promise<UserRdo> {
     const { user } = authUser;
-    const profile = await this.userService.findOne(user.id, { withSkills: true });
+    const profile = await this.userService.findOne(user.id, { withSkills: true, withStats: true });
 
     return fillRdo(UserRdo, profile);
   }
@@ -61,7 +61,7 @@ export class UserController {
     example: `Пользователь с "b4252672-a116-41ee-b78c-d694b236db32" не найден`,
   })
   async findUser(@Param('id', ParseUUIDPipe) id: string): Promise<PublicUserRdo> {
-    const user = await this.userService.findOne(id, { withSkills: true });
+    const user = await this.userService.findOne(id, { withSkills: true, withStats: true });
 
     return fillRdo(PublicUserRdo, user);
   }
