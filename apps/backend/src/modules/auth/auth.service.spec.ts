@@ -156,17 +156,8 @@ describe('AuthService testing', () => {
     expect(userService.findAuthCredentialsById).not.toHaveBeenCalled();
   });
 
-  it('should load the current user with skills', async () => {
-    const profile = new UserEntity({
-      id: user.id,
-      email: user.email,
-      firstName: user.firstName,
-      role: user.role,
-      createdAt: user.createdAt,
-      updatedAt: user.updatedAt,
-    });
-    profile.skills = [];
-    userService.findOne.mockResolvedValue(profile);
+  it('should load the current user without skills and review stats', async () => {
+    userService.findOne.mockResolvedValue(user);
 
     const result = await service.getCurrentUser({
       user,
@@ -174,7 +165,8 @@ describe('AuthService testing', () => {
       token: session.token,
     });
 
-    expect(userService.findOne).toHaveBeenCalledWith(user.id, { withSkills: true });
-    expect(result.skills).toEqual([]);
+    expect(userService.findOne).toHaveBeenCalledWith(user.id);
+    expect(result).toBe(user);
+    expect(result.skills).toBeUndefined();
   });
 });
