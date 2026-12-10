@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { UserRole } from '@freelance-platform/shared-types';
 import { createJoinPayload, joinAndLogin, uniqueEmail } from '../support/users';
 
 const UNKNOWN_USER_ID = 'b4252672-a116-41ee-b78c-d694b236db32';
@@ -159,10 +160,12 @@ describe('User module e2e testing', () => {
         skills: [],
       });
       expect(me.data).not.toHaveProperty('password');
-      expect(session.data).toMatchObject({
-        email: ownerEmail,
+      expect(session.data).toEqual({
+        id: ownerId,
         firstName: 'Мария',
-        bio: 'Делаю интерфейсы',
+        lastName: 'Тестов',
+        role: UserRole.Client,
+        avatarUrl: null,
       });
     });
   });

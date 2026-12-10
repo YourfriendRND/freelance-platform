@@ -51,6 +51,8 @@ describe('UserService testing', () => {
       getStats: vi.fn().mockResolvedValue({ rating: 0, reviewsCount: 0 }),
     };
     delete user.skills;
+    delete user.rating;
+    delete user.reviewsCount;
 
     service = new UserService(
       userRepository as unknown as UserRepository,
@@ -104,14 +106,37 @@ describe('UserService testing', () => {
     expect(result.skills).toEqual([]);
   });
 
+  it('should attach review stats when withStats is set', async () => {
+    const account = new UserEntity({ ...user.toObject() });
+    userRepository.findById.mockResolvedValue(account);
+    reviewService.getStats.mockResolvedValue({ rating: 4.5, reviewsCount: 3 });
+
+    const result = await service.findOne(account.id, { withStats: true });
+
+    expect(reviewService.getStats).toHaveBeenCalledWith(account.id);
+    expect(result.rating).toBe(4.5);
+    expect(result.reviewsCount).toBe(3);
+  });
+
+  it('should return the user by email without review stats', async () => {
+    userRepository.findByEmail.mockResolvedValue(user);
+
+    const result = await service.findByEmail(user.email);
+
+    expect(result).toBe(user);
+    expect(reviewService.getStats).not.toHaveBeenCalled();
+  });
+
   it('should leave skills unset when the option is omitted', async () => {
     userRepository.findById.mockResolvedValue(user);
 
     const result = await service.findOne(user.id);
 
     expect(skillService.findByUserId).not.toHaveBeenCalled();
-    expect(reviewService.getStats).toHaveBeenCalledWith(user.id);
+    expect(reviewService.getStats).not.toHaveBeenCalled();
     expect(result.skills).toBeUndefined();
+    expect(result.rating).toBeUndefined();
+    expect(result.reviewsCount).toBeUndefined();
   });
 
   it('should throw NotFoundException when user is missing', async () => {

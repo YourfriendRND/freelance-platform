@@ -94,6 +94,7 @@ describe('AuthGuard testing', () => {
     });
 
     await expect(guard.canActivate(context)).resolves.toBe(true);
+    expect(userService.findOne).toHaveBeenCalledWith(session.userId);
     expect(request[AUTH_USER_KEY]).toEqual({
       user,
       sessionId: 'f6e519ad-4eab-4e90-8871-cbaf31738b71',

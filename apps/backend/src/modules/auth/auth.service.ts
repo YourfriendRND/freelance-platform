@@ -42,7 +42,7 @@ export class AuthService {
   async getCurrentUser(authUser: AuthUserPayload): Promise<UserEntity> {
     const { user } = authUser;
 
-    return this.userService.findOne(user.id, { withSkills: true });
+    return this.userService.findOne(user.id);
   }
 
   async loginUser(

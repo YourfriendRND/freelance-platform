@@ -21,7 +21,7 @@ import {
 import { ConfigType } from '@nestjs/config';
 import { AuthService } from './auth.service';
 import { CreateUserDto, LoginUserDto } from '@freelance-platform/shared-dto';
-import { CommonRdo, UserRdo } from '@freelance-platform/shared-rdo';
+import { AuthSessionRdo, CommonRdo, UserRdo } from '@freelance-platform/shared-rdo';
 import { authConfig } from '@freelance-platform/shared-config';
 import { fillRdo } from '../../common/fill-rdo';
 import { CookieOptions, Response } from 'express';
@@ -51,13 +51,13 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @AuthCheck()
   @ApiOperation({
-    summary: 'Текущий пользователь',
+    summary: 'Текущая сессия',
     description:
-      'Возвращает данные авторизованного пользователя по cookie-сессии. Если сессия отсутствует или просрочена - 401',
+      'Возвращает короткий снимок авторизованного пользователя по cookie-сессии. Если сессия отсутствует или просрочена - 401',
   })
   @ApiOkResponse({
-    description: 'Данные текущего пользователя',
-    type: UserRdo,
+    description: 'Короткий снимок текущей сессии',
+    type: AuthSessionRdo,
   })
   @ApiUnauthorizedResponse({
     description: 'Сессия не найдена, cookie отсутствует или сессия просрочена',
@@ -69,10 +69,10 @@ export class AuthController {
   })
   async getCurrentUser(
     @CurrentUser() authUser: AuthUserPayload,
-  ): Promise<UserRdo> {
+  ): Promise<AuthSessionRdo> {
     const user = await this.authService.getCurrentUser(authUser);
 
-    return fillRdo(UserRdo, user);
+    return fillRdo(AuthSessionRdo, user);
   }
 
   @Post('/join')
@@ -106,12 +106,12 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: 'Авторизация пользователя',
-    description: 'Проверяет логин/пароль и создаёт пользовательскую сессию',
+    description: 'Проверяет логин/пароль, создаёт пользовательскую сессию и возвращает её короткий снимок',
   })
   @ApiBody({ type: LoginUserDto })
   @ApiOkResponse({
-    description: 'Пользователь авторизован',
-    type: UserRdo,
+    description: 'Короткий снимок сессии',
+    type: AuthSessionRdo,
   })
   @ApiNotFoundResponse({
     description: 'Пользователь с таким email не найден',
@@ -132,7 +132,7 @@ export class AuthController {
   async login(
     @Body() dto: LoginUserDto,
     @Res({ passthrough: true }) res: Response,
-  ): Promise<UserRdo> {
+  ): Promise<AuthSessionRdo> {
     const result = await this.authService.loginUser(dto);
     const cookieOptions = this.sessionCookieOptions();
 
@@ -141,7 +141,7 @@ export class AuthController {
       maxAge: Math.max(0, result.refreshAfter.getTime() - Date.now()),
     });
 
-    return fillRdo(UserRdo, result.user);
+    return fillRdo(AuthSessionRdo, result.user);
   }
 
   @Post('/logout')
@@ -180,11 +180,11 @@ export class AuthController {
   @AuthCheck()
   @ApiOperation({
     summary: 'Обновление сессии',
-    description: 'Проверяет текущую сессию и создаёт новую вместо неё',
+    description: 'Проверяет текущую сессию, создаёт новую вместо неё и возвращает короткий снимок',
   })
   @ApiOkResponse({
-    description: 'Сессия успешно обновлена',
-    type: UserRdo,
+    description: 'Короткий снимок обновлённой сессии',
+    type: AuthSessionRdo,
   })
   @ApiUnauthorizedResponse({
     description: 'Сессия не найдена, не принадлежит пользователю или просрочена',
@@ -197,7 +197,7 @@ export class AuthController {
   async refresh(
     @CurrentUser() authUser: AuthUserPayload,
     @Res({ passthrough: true }) res: Response,
-  ): Promise<UserRdo> {
+  ): Promise<AuthSessionRdo> {
     const result = await this.authService.refresh(authUser);
     const cookieOptions = this.sessionCookieOptions();
 
@@ -210,6 +210,6 @@ export class AuthController {
       maxAge: Math.max(0, result.refreshAfter.getTime() - Date.now()),
     });
 
-    return fillRdo(UserRdo, result.user);
+    return fillRdo(AuthSessionRdo, result.user);
   }
 }

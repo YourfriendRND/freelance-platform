@@ -75,7 +75,7 @@ describe('Skill search and profile e2e testing', () => {
       expect(Object.keys(response.data.skills[0]).sort()).toEqual(['id', 'name']);
     });
 
-    it('should show the same skills in the profile and the session', async () => {
+    it('should keep skills on the profile and leave them out of the session', async () => {
       const profile = await axios.get(`/api/users/${freelancerId}`);
       const me = await axios.get('/api/auth/me', {
         headers: { Cookie: freelancerCookie },
@@ -85,10 +85,13 @@ describe('Skill search and profile e2e testing', () => {
         firstName,
         secondName,
       ]);
-      expect(me.data.skills.map((skill: SkillResponse) => skill.name)).toEqual([
-        firstName,
-        secondName,
-      ]);
+      expect(me.data).toEqual({
+        id: freelancerId,
+        firstName: 'E2E',
+        lastName: 'Тестов',
+        role: UserRole.Freelancer,
+        avatarUrl: null,
+      });
     });
 
     it('should return only the exact skill', async () => {
@@ -121,12 +124,14 @@ describe('Skill search and profile e2e testing', () => {
         { skills: [secondName] },
         { headers: { Cookie: freelancerCookie } },
       );
+      const profile = await axios.get(`/api/users/${freelancerId}`);
       const me = await axios.get('/api/auth/me', {
         headers: { Cookie: freelancerCookie },
       });
 
       expect(response.data.skills.map((skill: SkillResponse) => skill.name)).toEqual([secondName]);
-      expect(me.data.skills.map((skill: SkillResponse) => skill.name)).toEqual([secondName]);
+      expect(profile.data.skills.map((skill: SkillResponse) => skill.name)).toEqual([secondName]);
+      expect(me.data).not.toHaveProperty('skills');
     });
 
     it('should clear skills', async () => {

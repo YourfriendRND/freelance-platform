@@ -11,6 +11,13 @@ describe('Auth e2e', () => {
     let userId: string;
     let sessionCookie: string;
 
+    const sessionSnapshot = {
+      firstName: 'E2E',
+      lastName: 'Тестов',
+      role: UserRole.Client,
+      avatarUrl: null,
+    };
+
     it('join: should register user without session cookie', async () => {
       const joinRes = await axios.post('/api/auth/join', payload);
 
@@ -35,27 +42,19 @@ describe('Auth e2e', () => {
       });
 
       expect(loginRes.status).toBe(200);
-      expect(loginRes.data).toMatchObject({ email, id: userId });
+      expect(loginRes.data).toEqual({ id: userId, ...sessionSnapshot });
       expect(hasSessionCookie(loginRes.headers['set-cookie'])).toBe(true);
 
       sessionCookie = toCookieHeader(loginRes.headers['set-cookie']);
     });
 
-    it('me: should return current user by session cookie', async () => {
+    it('me: should return the session snapshot', async () => {
       const meRes = await axios.get('/api/auth/me', {
         headers: { Cookie: sessionCookie },
       });
 
       expect(meRes.status).toBe(200);
-      expect(meRes.data).toMatchObject({
-        email,
-        id: userId,
-        avatarUrl: null,
-        verified: true,
-        bio: null,
-        birthday: null,
-        rate: null,
-      });
+      expect(meRes.data).toEqual({ id: userId, ...sessionSnapshot });
     });
 
     it('refresh: should rotate session cookie', async () => {
@@ -66,10 +65,7 @@ describe('Auth e2e', () => {
       );
 
       expect(refreshRes.status).toBe(200);
-      expect(refreshRes.data).toMatchObject({
-        email,
-        id: userId,
-      });
+      expect(refreshRes.data).toEqual({ id: userId, ...sessionSnapshot });
       expect(hasSessionCookie(refreshRes.headers['set-cookie'])).toBe(true);
 
       sessionCookie = toCookieHeader(refreshRes.headers['set-cookie']);
