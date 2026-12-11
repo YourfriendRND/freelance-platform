@@ -6,10 +6,11 @@ import { AuthStore, TaskStore } from '@freelance-platform/client-state';
 import {
   createMockTaskCategoryResponse,
   createMockTaskResponse,
-  mockClientUserResponse,
+  mockClientAuthSession,
 } from '@freelance-platform/shared-mock';
 import { By } from '@angular/platform-browser';
 import {
+  AuthSession,
   FindTasksQuery,
   PAGINATION_DEFAULT_LIMIT,
   PAGINATION_DEFAULT_PAGE,
@@ -28,7 +29,7 @@ describe('TasksPageComponent testing', () => {
   let fixture: ComponentFixture<TasksPageComponent>;
   let authStore: {
     isAuthenticated: ReturnType<typeof signal<boolean>>;
-    user: ReturnType<typeof signal<UserResponse | null>>;
+    user: ReturnType<typeof signal<AuthSession | null>>;
     profile: ReturnType<typeof signal<UserResponse | null>>;
     logout: ReturnType<typeof vi.fn>;
   };
@@ -62,7 +63,7 @@ describe('TasksPageComponent testing', () => {
   beforeEach(async () => {
     authStore = {
       isAuthenticated: signal(false),
-      user: signal<UserResponse | null>(null),
+      user: signal<AuthSession | null>(null),
       profile: signal<UserResponse | null>(null),
       logout: vi.fn(() => of(undefined)),
     };
@@ -309,7 +310,7 @@ describe('TasksPageComponent testing', () => {
 
   it('should navigate to welcome on logout', () => {
     authStore.isAuthenticated.set(true);
-    authStore.user.set(mockClientUserResponse);
+    authStore.user.set(mockClientAuthSession);
     fixture.detectChanges();
 
     const router = TestBed.inject(Router);
@@ -343,7 +344,7 @@ describe('TasksPageComponent category query', () => {
           provide: AuthStore,
           useValue: {
             isAuthenticated: signal(false),
-            user: signal<UserResponse | null>(null),
+            user: signal<AuthSession | null>(null),
             profile: signal<UserResponse | null>(null),
             logout: vi.fn(() => of(undefined)),
           },
@@ -402,7 +403,7 @@ describe('TasksPageComponent empty address', () => {
           provide: AuthStore,
           useValue: {
             isAuthenticated: signal(false),
-            user: signal<UserResponse | null>(null),
+            user: signal<AuthSession | null>(null),
             profile: signal<UserResponse | null>(null),
             logout: vi.fn(() => of(undefined)),
           },

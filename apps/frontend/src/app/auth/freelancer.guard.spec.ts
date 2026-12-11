@@ -9,8 +9,8 @@ import {
 import { firstValueFrom, isObservable, of } from 'rxjs';
 import { AuthStore } from '@freelance-platform/client-state';
 import {
-  mockClientUserResponse,
-  mockFreelancerUserResponse,
+  mockClientAuthSession,
+  mockFreelancerAuthSession,
 } from '@freelance-platform/shared-mock';
 import { freelancerGuard } from './freelancer.guard';
 
@@ -55,7 +55,7 @@ describe('freelancerGuard testing', () => {
 
   it('should allow a freelancer', async () => {
     ensureSession.mockReturnValue(of(true));
-    user.mockReturnValue(mockFreelancerUserResponse);
+    user.mockReturnValue(mockFreelancerAuthSession);
 
     const result = await TestBed.runInInjectionContext(() =>
       resolveGuardResult(freelancerGuard(route(), state())),
@@ -78,7 +78,7 @@ describe('freelancerGuard testing', () => {
 
   it('should redirect a client to not found', async () => {
     ensureSession.mockReturnValue(of(true));
-    user.mockReturnValue(mockClientUserResponse);
+    user.mockReturnValue(mockClientAuthSession);
 
     const result = await TestBed.runInInjectionContext(() =>
       resolveGuardResult(freelancerGuard(route(), state())),

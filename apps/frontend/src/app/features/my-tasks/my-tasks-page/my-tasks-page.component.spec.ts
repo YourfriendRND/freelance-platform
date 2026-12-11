@@ -9,9 +9,11 @@ import {
   createMockTaskCategoryResponse,
   createMockTaskListResponse,
   createMockTaskResponse,
+  mockClientAuthSession,
   mockClientUserResponse,
 } from '@freelance-platform/shared-mock';
 import {
+  AuthSession,
   FindMyTasksQuery,
   PAGINATION_DEFAULT_LIMIT,
   PAGINATION_DEFAULT_PAGE,
@@ -51,7 +53,7 @@ describe('MyTasksPageComponent testing', () => {
           provide: AuthStore,
           useValue: {
             isAuthenticated: signal(true),
-            user: signal<UserResponse | null>(mockClientUserResponse),
+            user: signal<AuthSession | null>(mockClientAuthSession),
             profile: signal<UserResponse | null>(null),
             logout: vi.fn(),
           },
@@ -228,7 +230,7 @@ describe('MyTasksPageComponent address', () => {
           provide: AuthStore,
           useValue: {
             isAuthenticated: signal(true),
-            user: signal<UserResponse | null>(mockClientUserResponse),
+            user: signal<AuthSession | null>(mockClientAuthSession),
             profile: signal<UserResponse | null>(null),
             logout: vi.fn(),
           },

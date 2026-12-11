@@ -4,11 +4,13 @@ import { of, Subject, throwError } from 'rxjs';
 import { AuthApi, UserApi } from '@freelance-platform/client-api';
 import { AuthStore } from '@freelance-platform/client-state';
 import {
+  createMockAuthSession,
   createMockUserResponse,
   MOCK_USER_EMAIL,
+  mockClientAuthSession,
   mockClientUserResponse,
 } from '@freelance-platform/shared-mock';
-import { LoginUserRequest, UserResponse } from '@freelance-platform/shared-types';
+import { AuthSession, LoginUserRequest, UserResponse } from '@freelance-platform/shared-types';
 
 describe('AuthStore testing', () => {
   let store: InstanceType<typeof AuthStore>;
@@ -21,7 +23,7 @@ describe('AuthStore testing', () => {
     me: ReturnType<typeof vi.fn>;
   };
 
-  const user: UserResponse = mockClientUserResponse;
+  const user: AuthSession = mockClientAuthSession;
 
   const loginBody: LoginUserRequest = {
     email: MOCK_USER_EMAIL,
@@ -53,6 +55,9 @@ describe('AuthStore testing', () => {
 
     expect(isAuthenticated).toBe(true);
     expect(store.user()).toEqual(user);
+    expect(store.user()).not.toHaveProperty('email');
+    expect(store.user()).not.toHaveProperty('bio');
+    expect(store.user()).not.toHaveProperty('skills');
     expect(store.profile()).toBeNull();
     expect(store.isSessionResolved()).toBe(true);
   });
@@ -84,7 +89,7 @@ describe('AuthStore testing', () => {
   });
 
   it('should replace stored user with the latest /auth/me response', () => {
-    const updatedUser: UserResponse = createMockUserResponse({
+    const updatedUser: AuthSession = createMockAuthSession({
       firstName: 'Пётр',
     });
 
@@ -117,7 +122,7 @@ describe('AuthStore testing', () => {
   });
 
   it('should share a single in-flight /auth/me request', () => {
-    const profile = new Subject<UserResponse>();
+    const profile = new Subject<AuthSession>();
     authApi.me.mockReturnValue(profile.asObservable());
 
     store.ensureSession().subscribe();
@@ -134,14 +139,20 @@ describe('AuthStore testing', () => {
   it('should store the user after a successful login', () => {
     authApi.login.mockReturnValue(of(user));
 
-    let result: UserResponse | null = null;
+    let result: AuthSession | null = null;
     store.login(loginBody).subscribe((loggedInUser) => {
       result = loggedInUser;
     });
 
     expect(authApi.login).toHaveBeenCalledWith(loginBody);
     expect(result).toEqual(user);
+    expect(result).not.toHaveProperty('email');
+    expect(result).not.toHaveProperty('bio');
+    expect(result).not.toHaveProperty('skills');
     expect(store.user()).toEqual(user);
+    expect(store.user()).not.toHaveProperty('email');
+    expect(store.user()).not.toHaveProperty('bio');
+    expect(store.user()).not.toHaveProperty('skills');
     expect(store.profile()).toBeNull();
     expect(store.isAuthenticated()).toBe(true);
     expect(store.isSessionResolved()).toBe(true);
@@ -185,7 +196,7 @@ describe('AuthStore testing', () => {
 
   it('should clear the session to a resolved guest', () => {
     store.setUser(user);
-    store.setProfile(user);
+    store.setProfile(mockClientUserResponse);
 
     store.clear();
 
@@ -252,7 +263,7 @@ describe('AuthStore testing', () => {
   });
 
   it('should load the profile from /users/me without changing the session user', () => {
-    const sessionUser: UserResponse = createMockUserResponse({ firstName: 'Сессия' });
+    const sessionUser: AuthSession = createMockAuthSession({ firstName: 'Сессия' });
     const profileUser: UserResponse = createMockUserResponse({
       firstName: 'Профиль',
       skills: [{ id: 'b4252672-a116-41ee-b78c-d694b236db32', name: 'TypeScript' }],
@@ -268,8 +279,12 @@ describe('AuthStore testing', () => {
 
     expect(userApi.me).toHaveBeenCalledTimes(1);
     expect(result).toEqual(profileUser);
+    expect(result).toHaveProperty('email');
+    expect(result).toHaveProperty('skills');
     expect(store.profile()).toEqual(profileUser);
     expect(store.user()).toEqual(sessionUser);
+    expect(store.user()).not.toHaveProperty('email');
+    expect(store.user()).not.toHaveProperty('skills');
   });
 
   it('should keep the session when /users/me fails', () => {
@@ -299,7 +314,7 @@ describe('AuthStore testing', () => {
 
   it('should keep a loaded profile when /auth/me succeeds again', () => {
     const profileUser: UserResponse = createMockUserResponse({ firstName: 'Профиль' });
-    const nextSessionUser: UserResponse = createMockUserResponse({ firstName: 'Сессия' });
+    const nextSessionUser: AuthSession = createMockAuthSession({ firstName: 'Сессия' });
 
     store.setProfile(profileUser);
     authApi.me.mockReturnValue(of(nextSessionUser));

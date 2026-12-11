@@ -5,8 +5,8 @@ import { provideRouter, Router } from '@angular/router';
 import { of } from 'rxjs';
 import { TaskCategoryApi } from '@freelance-platform/client-api';
 import { AuthStore, TaskStore } from '@freelance-platform/client-state';
-import { mockClientUserResponse } from '@freelance-platform/shared-mock';
-import { UserResponse } from '@freelance-platform/shared-types';
+import { mockClientAuthSession } from '@freelance-platform/shared-mock';
+import { AuthSession, UserResponse } from '@freelance-platform/shared-types';
 import { TaskCreateFormComponent } from '../task-create-form/task-create-form.component';
 import { TaskCreatePageComponent } from './task-create-page.component';
 
@@ -14,17 +14,17 @@ describe('TaskCreatePageComponent testing', () => {
   let fixture: ComponentFixture<TaskCreatePageComponent>;
   let authStore: {
     isAuthenticated: ReturnType<typeof signal<boolean>>;
-    user: ReturnType<typeof signal<UserResponse | null>>;
+    user: ReturnType<typeof signal<AuthSession | null>>;
     profile: ReturnType<typeof signal<UserResponse | null>>;
     logout: ReturnType<typeof vi.fn>;
   };
 
-  const user: UserResponse = mockClientUserResponse;
+  const user: AuthSession = mockClientAuthSession;
 
   beforeEach(async () => {
     authStore = {
       isAuthenticated: signal(true),
-      user: signal<UserResponse | null>(user),
+      user: signal<AuthSession | null>(user),
       profile: signal<UserResponse | null>(null),
       logout: vi.fn(),
     };

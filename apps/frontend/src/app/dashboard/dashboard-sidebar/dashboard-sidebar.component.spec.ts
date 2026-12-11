@@ -2,21 +2,21 @@ import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { AuthStore } from '@freelance-platform/client-state';
-import { mockClientUserResponse, mockFreelancerUserResponse } from '@freelance-platform/shared-mock';
-import { UserResponse } from '@freelance-platform/shared-types';
+import { mockClientAuthSession, mockFreelancerAuthSession } from '@freelance-platform/shared-mock';
+import { AuthSession } from '@freelance-platform/shared-types';
 import { DashboardSidebarComponent } from './dashboard-sidebar.component';
 
 describe('DashboardSidebarComponent testing', () => {
   let fixture: ComponentFixture<DashboardSidebarComponent>;
   let authStore: {
     isAuthenticated: ReturnType<typeof signal<boolean>>;
-    user: ReturnType<typeof signal<UserResponse | null>>;
+    user: ReturnType<typeof signal<AuthSession | null>>;
   };
 
   beforeEach(async () => {
     authStore = {
       isAuthenticated: signal(false),
-      user: signal<UserResponse | null>(null),
+      user: signal<AuthSession | null>(null),
     };
 
     await TestBed.configureTestingModule({
@@ -52,7 +52,7 @@ describe('DashboardSidebarComponent testing', () => {
 
   it('should show my applications for a freelancer', () => {
     authStore.isAuthenticated.set(true);
-    authStore.user.set(mockFreelancerUserResponse);
+    authStore.user.set(mockFreelancerAuthSession);
     fixture.detectChanges();
 
     const link = Array.from(root().querySelectorAll('a')).find((item) =>
@@ -65,7 +65,7 @@ describe('DashboardSidebarComponent testing', () => {
 
   it('should hide my applications for a client', () => {
     authStore.isAuthenticated.set(true);
-    authStore.user.set(mockClientUserResponse);
+    authStore.user.set(mockClientAuthSession);
     fixture.detectChanges();
 
     expect(root().textContent).not.toContain('Мои отклики');
@@ -73,7 +73,7 @@ describe('DashboardSidebarComponent testing', () => {
 
   it('should show my tasks for a client', () => {
     authStore.isAuthenticated.set(true);
-    authStore.user.set(mockClientUserResponse);
+    authStore.user.set(mockClientAuthSession);
     fixture.detectChanges();
 
     const link = Array.from(root().querySelectorAll('a')).find((item) =>
