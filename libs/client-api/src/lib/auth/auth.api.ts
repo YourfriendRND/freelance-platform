@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { API_BASE_URL } from '@freelance-platform/http';
 import {
+  AuthSession,
   CreateUserRequest,
   LoginUserRequest,
   MessageResponse,
@@ -18,16 +19,16 @@ export class AuthApi {
     return this.http.post<UserResponse>(`${this.apiBaseUrl}/auth/join`, body);
   }
 
-  login(body: LoginUserRequest): Observable<UserResponse> {
-    return this.http.post<UserResponse>(`${this.apiBaseUrl}/auth/login`, body);
+  login(body: LoginUserRequest): Observable<AuthSession> {
+    return this.http.post<AuthSession>(`${this.apiBaseUrl}/auth/login`, body);
   }
 
-  me(): Observable<UserResponse> {
-    return this.http.get<UserResponse>(`${this.apiBaseUrl}/auth/me`);
+  me(): Observable<AuthSession> {
+    return this.http.get<AuthSession>(`${this.apiBaseUrl}/auth/me`);
   }
 
-  refresh(): Observable<UserResponse> {
-    return this.http.post<UserResponse>(`${this.apiBaseUrl}/auth/refresh`, {});
+  refresh(): Observable<AuthSession> {
+    return this.http.post<AuthSession>(`${this.apiBaseUrl}/auth/refresh`, {});
   }
 
   logout(): Observable<MessageResponse> {

@@ -3,6 +3,10 @@ export {
   AUTH_SESSION_INVALIDATOR,
   type AuthSessionInvalidator,
 } from './lib/auth-session-invalidator.token';
+export {
+  AUTH_SESSION_WRITER,
+  type AuthSessionWriter,
+} from './lib/auth-session-writer.token';
 export { authRefreshInterceptor } from './lib/auth-refresh.interceptor';
 export { credentialsInterceptor } from './lib/credentials.interceptor';
 export { provideApiHttp } from './lib/provide-api-http';
