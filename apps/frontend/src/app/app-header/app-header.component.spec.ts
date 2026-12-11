@@ -2,8 +2,8 @@ import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { AuthStore } from '@freelance-platform/client-state';
-import { mockClientUserResponse } from '@freelance-platform/shared-mock';
-import { UserResponse } from '@freelance-platform/shared-types';
+import { mockClientAuthSession, mockClientUserResponse } from '@freelance-platform/shared-mock';
+import { AuthSession, UserResponse, UserRole } from '@freelance-platform/shared-types';
 import { Subject } from 'rxjs';
 import { AppHeaderComponent } from './app-header.component';
 
@@ -11,19 +11,19 @@ describe('AppHeaderComponent testing', () => {
   let fixture: ComponentFixture<AppHeaderComponent>;
   let authStore: {
     isAuthenticated: ReturnType<typeof signal<boolean>>;
-    user: ReturnType<typeof signal<UserResponse | null>>;
+    user: ReturnType<typeof signal<AuthSession | null>>;
     profile: ReturnType<typeof signal<UserResponse | null>>;
     logout: ReturnType<typeof vi.fn>;
   };
   let logoutResult: Subject<void>;
 
-  const user: UserResponse = mockClientUserResponse;
+  const user: AuthSession = mockClientAuthSession;
 
   beforeEach(async () => {
     logoutResult = new Subject<void>();
     authStore = {
       isAuthenticated: signal(false),
-      user: signal<UserResponse | null>(null),
+      user: signal<AuthSession | null>(null),
       profile: signal<UserResponse | null>(null),
       logout: vi.fn(() => logoutResult.asObservable()),
     };
@@ -93,11 +93,12 @@ describe('AppHeaderComponent testing', () => {
     expect(navigate).toHaveBeenCalledWith(['/profile']);
   });
 
-  it('should prefer the loaded profile name over the session user', () => {
+  it('should prefer the loaded profile name and role over the session user', () => {
     const profileUser: UserResponse = {
-      ...user,
+      ...mockClientUserResponse,
       firstName: 'Мария',
       lastName: 'Иванова',
+      role: UserRole.Freelancer,
     };
 
     authStore.isAuthenticated.set(true);
@@ -105,12 +106,25 @@ describe('AppHeaderComponent testing', () => {
     fixture.detectChanges();
 
     expect(root().textContent).toContain('Иван Петров');
+    expect(root().textContent).toContain('Заказчик');
     expect(root().querySelector('.ui-header__logout')).not.toBeNull();
 
     authStore.profile.set(profileUser);
     fixture.detectChanges();
 
     expect(root().textContent).toContain('Мария Иванова');
+    expect(root().textContent).toContain('Исполнитель');
     expect(root().textContent).not.toContain('Иван Петров');
+    expect(root().textContent).not.toContain('Заказчик');
+  });
+
+  it('should stay in guest mode when a profile exists without a session', () => {
+    authStore.profile.set(mockClientUserResponse);
+    fixture.detectChanges();
+
+    expect(root().textContent).toContain('Войти');
+    expect(root().textContent).toContain('Начать');
+    expect(root().querySelector('.ui-header__logout')).toBeNull();
+    expect(root().querySelector('.ui-header__user-name')).toBeNull();
   });
 });

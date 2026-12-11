@@ -9,10 +9,12 @@ import {
   createMockTaskApplicationResponse,
   createMockTaskCategoryResponse,
   createMockTaskResponse,
-  mockClientUserResponse,
+  mockClientAuthSession,
+  mockFreelancerAuthSession,
   mockFreelancerUserResponse,
 } from '@freelance-platform/shared-mock';
 import {
+  AuthSession,
   TaskApplicationResponse,
   TaskApplicationStatus,
   TaskCategoryResponse,
@@ -32,7 +34,7 @@ describe('TaskDetailsPageComponent testing', () => {
   let fixture: ComponentFixture<TaskDetailsPageComponent>;
   let authStore: {
     isAuthenticated: ReturnType<typeof signal<boolean>>;
-    user: ReturnType<typeof signal<UserResponse | null>>;
+    user: ReturnType<typeof signal<AuthSession | null>>;
     profile: ReturnType<typeof signal<UserResponse | null>>;
     logout: ReturnType<typeof vi.fn>;
   };
@@ -54,12 +56,12 @@ describe('TaskDetailsPageComponent testing', () => {
     viewsCount: 8,
   });
 
-  const user: UserResponse = mockClientUserResponse;
+  const user: AuthSession = mockClientAuthSession;
 
   beforeEach(async () => {
     authStore = {
       isAuthenticated: signal(false),
-      user: signal<UserResponse | null>(null),
+      user: signal<AuthSession | null>(null),
       profile: signal<UserResponse | null>(null),
       logout: vi.fn(() => of(undefined)),
     };
@@ -192,7 +194,7 @@ describe('TaskDetailsPageComponent testing', () => {
 
   it('should show the applied state from the task', () => {
     authStore.isAuthenticated.set(true);
-    authStore.user.set(mockFreelancerUserResponse);
+    authStore.user.set(mockFreelancerAuthSession);
     selectedTask.set(createMockTaskResponse({ hasApplied: true, categoryId: category.id }));
     fixture.detectChanges();
 
@@ -212,6 +214,19 @@ describe('TaskDetailsPageComponent testing', () => {
     expect(root().textContent).not.toContain('Откликнуться на заявку');
     expect(root().textContent).toContain('Отклики (3)');
     expect(root().querySelector('app-task-details-responses')).not.toBeNull();
+    expect(findAll).toHaveBeenCalledWith(task.id);
+  });
+
+  it('should keep the owner view when the loaded profile has another role', () => {
+    authStore.isAuthenticated.set(true);
+    authStore.user.set(user);
+    authStore.profile.set(mockFreelancerUserResponse);
+    categories.set([category]);
+    selectedTask.set(task);
+    fixture.detectChanges();
+
+    expect(root().textContent).not.toContain('Откликнуться на заявку');
+    expect(root().textContent).toContain('Отклики (3)');
     expect(findAll).toHaveBeenCalledWith(task.id);
   });
 
@@ -337,7 +352,7 @@ describe('TaskDetailsPageComponent testing', () => {
 
   it('should open the apply form for a freelancer', () => {
     authStore.isAuthenticated.set(true);
-    authStore.user.set(mockFreelancerUserResponse);
+    authStore.user.set(mockFreelancerAuthSession);
     categories.set([category]);
     selectedTask.set(task);
     fixture.detectChanges();

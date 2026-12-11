@@ -3,10 +3,10 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { AuthStore } from '@freelance-platform/client-state';
 import {
-  mockClientUserResponse,
-  mockFreelancerUserResponse,
+  mockClientAuthSession,
+  mockFreelancerAuthSession,
 } from '@freelance-platform/shared-mock';
-import { UserResponse } from '@freelance-platform/shared-types';
+import { AuthSession } from '@freelance-platform/shared-types';
 import { UiFooterText } from '@freelance-platform/ui';
 import { AppFooterComponent } from './app-footer.component';
 
@@ -14,17 +14,17 @@ describe('AppFooterComponent testing', () => {
   let fixture: ComponentFixture<AppFooterComponent>;
   let authStore: {
     isAuthenticated: ReturnType<typeof signal<boolean>>;
-    user: ReturnType<typeof signal<UserResponse | null>>;
+    user: ReturnType<typeof signal<AuthSession | null>>;
   };
 
-  const client: UserResponse = mockClientUserResponse;
+  const client: AuthSession = mockClientAuthSession;
 
-  const freelancer: UserResponse = mockFreelancerUserResponse;
+  const freelancer: AuthSession = mockFreelancerAuthSession;
 
   beforeEach(async () => {
     authStore = {
       isAuthenticated: signal(false),
-      user: signal<UserResponse | null>(null),
+      user: signal<AuthSession | null>(null),
     };
 
     await TestBed.configureTestingModule({

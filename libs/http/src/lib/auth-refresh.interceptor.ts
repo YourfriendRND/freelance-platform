@@ -5,16 +5,19 @@ import {
   HttpInterceptorFn,
 } from '@angular/common/http';
 import { inject } from '@angular/core';
+import { AuthSession, toAuthSession } from '@freelance-platform/shared-types';
 import {
   catchError,
   finalize,
   Observable,
   shareReplay,
   switchMap,
+  tap,
   throwError,
 } from 'rxjs';
 import { API_BASE_URL } from './api-base-url.token';
 import { AUTH_SESSION_INVALIDATOR } from './auth-session-invalidator.token';
+import { AUTH_SESSION_WRITER } from './auth-session-writer.token';
 
 // Эндпоинты auth, для которых нельзя запускать refresh:
 // login/join — 401 значит неверные данные, а не просроченную сессию;
@@ -42,6 +45,9 @@ export const authRefreshInterceptor: HttpInterceptorFn = (req, next) => {
   const invalidateSession = inject(AUTH_SESSION_INVALIDATOR, {
     optional: true,
   });
+  const writeSession = inject(AUTH_SESSION_WRITER, {
+    optional: true,
+  });
 
   // Пропускаем исходный запрос дальше по цепочке.
   return next(req).pipe(
@@ -64,8 +70,11 @@ export const authRefreshInterceptor: HttpInterceptorFn = (req, next) => {
 
         refreshInFlight = refreshHttp
           // Обновляем cookie-сессию на backend; withCredentials обязателен для cookie.
-          .post(`${apiBaseUrl}/auth/refresh`, {}, { withCredentials: true })
+          .post<AuthSession>(`${apiBaseUrl}/auth/refresh`, {}, { withCredentials: true })
           .pipe(
+            tap((session) => {
+              writeSession?.(toAuthSession(session));
+            }),
             // Refresh тоже вернул ошибку (часто 401) — сессия мертва.
             catchError((refreshError: unknown) => {
               // Сбрасываем клиентское состояние пользователя, если провайдер задан.

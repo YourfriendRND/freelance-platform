@@ -2,7 +2,7 @@ import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { AuthStore } from '@freelance-platform/client-state';
-import { UserResponse } from '@freelance-platform/shared-types';
+import { AuthSession, UserResponse } from '@freelance-platform/shared-types';
 import { findButtonByLabel } from '../../../testing/button-by-label';
 import { NotFoundPageComponent } from './not-found-page.component';
 
@@ -18,7 +18,7 @@ describe('NotFoundPageComponent testing', () => {
           provide: AuthStore,
           useValue: {
             isAuthenticated: signal(false),
-            user: signal<UserResponse | null>(null),
+            user: signal<AuthSession | null>(null),
             profile: signal<UserResponse | null>(null),
             logout: vi.fn(),
           },

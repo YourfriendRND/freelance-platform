@@ -10,8 +10,10 @@ import {
 import { AuthApi, UserApi } from '@freelance-platform/client-api';
 import { resolveHttpErrorMessage } from '@freelance-platform/http';
 import {
+  AuthSession,
   AuthState,
   LoginUserRequest,
+  toAuthSession,
   UserResponse,
 } from '@freelance-platform/shared-types';
 import {
@@ -60,7 +62,7 @@ export const AuthStore = signalStore(
       sessionRequest = authApi.me().pipe(
         tap((user) => {
           patchState(store, {
-            user,
+            user: toAuthSession(user),
             error: null,
             isLoading: false,
             isSessionResolved: true,
@@ -93,7 +95,7 @@ export const AuthStore = signalStore(
     };
 
     return {
-      setUser(user: UserResponse): void {
+      setUser(user: AuthSession): void {
         patchState(store, {
           user,
           error: null,
@@ -121,13 +123,13 @@ export const AuthStore = signalStore(
         patchState(store, { error, isLoading: false });
       },
       ensureSession,
-      login(body: LoginUserRequest): Observable<UserResponse> {
+      login(body: LoginUserRequest): Observable<AuthSession> {
         patchState(store, { isLoading: true, error: null });
 
         return authApi.login(body).pipe(
           tap((user) => {
             patchState(store, {
-              user,
+              user: toAuthSession(user),
               error: null,
               isLoading: false,
               isSessionResolved: true,

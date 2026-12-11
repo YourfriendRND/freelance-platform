@@ -7,9 +7,9 @@ import {
   createMockTaskApplicationResponse,
   createMockUserResponse,
   MOCK_TASK_APPLICATION_ID,
-  mockFreelancerUserResponse,
+  mockFreelancerAuthSession,
 } from '@freelance-platform/shared-mock';
-import { TaskApplicationResponse, UserResponse } from '@freelance-platform/shared-types';
+import { AuthSession, TaskApplicationResponse, UserResponse } from '@freelance-platform/shared-types';
 import { of } from 'rxjs';
 import { ApplicationDetailsPageComponent } from './application-details-page.component';
 
@@ -51,7 +51,7 @@ describe('ApplicationDetailsPageComponent testing', () => {
           provide: AuthStore,
           useValue: {
             isAuthenticated: signal(true),
-            user: signal<UserResponse | null>(mockFreelancerUserResponse),
+            user: signal<AuthSession | null>(mockFreelancerAuthSession),
             profile: signal<UserResponse | null>(null),
             logout: vi.fn(),
           },

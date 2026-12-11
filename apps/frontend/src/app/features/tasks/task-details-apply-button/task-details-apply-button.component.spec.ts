@@ -5,23 +5,23 @@ import { AuthStore, TaskApplicationStore } from '@freelance-platform/client-stat
 import {
   createMockTaskApplicationResponse,
   MOCK_TASK_ID,
-  mockClientUserResponse,
-  mockFreelancerUserResponse,
+  mockClientAuthSession,
+  mockFreelancerAuthSession,
 } from '@freelance-platform/shared-mock';
-import { TaskApplicationResponse, TaskStatus, UserResponse } from '@freelance-platform/shared-types';
+import { AuthSession, TaskApplicationResponse, TaskStatus } from '@freelance-platform/shared-types';
 import { TaskDetailsApplyButtonComponent } from './task-details-apply-button.component';
 
 describe('TaskDetailsApplyButtonComponent testing', () => {
   let fixture: ComponentFixture<TaskDetailsApplyButtonComponent>;
   let authStore: {
-    user: ReturnType<typeof signal<UserResponse | null>>;
+    user: ReturnType<typeof signal<AuthSession | null>>;
   };
   let applications: ReturnType<typeof signal<TaskApplicationResponse[]>>;
   let load: ReturnType<typeof vi.fn>;
 
   beforeEach(async () => {
     authStore = {
-      user: signal<UserResponse | null>(null),
+      user: signal<AuthSession | null>(null),
     };
     applications = signal<TaskApplicationResponse[]>([]);
     load = vi.fn();
@@ -70,14 +70,14 @@ describe('TaskDetailsApplyButtonComponent testing', () => {
   });
 
   it('should render the apply button for a freelancer on an open task', () => {
-    authStore.user.set(mockFreelancerUserResponse);
+    authStore.user.set(mockFreelancerAuthSession);
     fixture.detectChanges();
 
     expect(applyButton()?.textContent).toContain('Откликнуться на заявку');
   });
 
   it('should emit apply when a freelancer clicks the apply button', () => {
-    authStore.user.set(mockFreelancerUserResponse);
+    authStore.user.set(mockFreelancerAuthSession);
     fixture.detectChanges();
 
     const apply = vi.fn();
@@ -94,7 +94,7 @@ describe('TaskDetailsApplyButtonComponent testing', () => {
   });
 
   it('should show an applied state from the task without loading applications', () => {
-    authStore.user.set(mockFreelancerUserResponse);
+    authStore.user.set(mockFreelancerAuthSession);
     fixture.componentRef.setInput('taskHasApplied', true);
     fixture.detectChanges();
 
@@ -104,7 +104,7 @@ describe('TaskDetailsApplyButtonComponent testing', () => {
   });
 
   it('should show an applied state and skip opening the form', () => {
-    authStore.user.set(mockFreelancerUserResponse);
+    authStore.user.set(mockFreelancerAuthSession);
     applications.set([createMockTaskApplicationResponse({ taskId: MOCK_TASK_ID })]);
     fixture.detectChanges();
 
@@ -121,7 +121,7 @@ describe('TaskDetailsApplyButtonComponent testing', () => {
   });
 
   it('should hide the apply button for a client', () => {
-    authStore.user.set(mockClientUserResponse);
+    authStore.user.set(mockClientAuthSession);
     fixture.detectChanges();
 
     expect(applyButton()).toBeNull();

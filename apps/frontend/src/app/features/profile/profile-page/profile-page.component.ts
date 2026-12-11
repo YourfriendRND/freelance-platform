@@ -9,7 +9,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthStore } from '@freelance-platform/client-state';
 import { resolveHttpErrorMessage } from '@freelance-platform/http';
-import { UserResponse } from '@freelance-platform/shared-types';
+import { toAuthSession, UserResponse } from '@freelance-platform/shared-types';
 import { UiDashboardWrapperComponent } from '@freelance-platform/ui';
 import { AppHeaderComponent } from '../../../app-header/app-header.component';
 import { DashboardSidebarComponent } from '../../../dashboard/dashboard-sidebar/dashboard-sidebar.component';
@@ -83,6 +83,7 @@ export class ProfilePageComponent {
     const savedUser = current ? keepProfileSkills(current, user) : user;
 
     this.authStore.setProfile(savedUser);
+    this.authStore.setUser(toAuthSession(savedUser));
     this.isEditing.set(false);
   }
 

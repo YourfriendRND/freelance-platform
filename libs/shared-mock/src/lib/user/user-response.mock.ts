@@ -1,4 +1,4 @@
-import { UserResponse, UserRole } from '@freelance-platform/shared-types';
+import { AuthSession, UserResponse, UserRole } from '@freelance-platform/shared-types';
 
 export const MOCK_USER_ID_CLIENT = 'b7e14a02-91c3-4d58-8a6f-1c2d3e4f5a61';
 export const MOCK_USER_ID_FREELANCER = 'c8f25b13-a2d4-5e69-b337-2d3e4f5a6b72';
@@ -39,4 +39,26 @@ export const mockFreelancerUserResponse = createMockUserResponse({
 
 export const mockAuthorUserResponse = createMockUserResponse({
   id: MOCK_USER_ID_AUTHOR,
+});
+
+type MockAuthSessionOverrides = Partial<AuthSession>;
+
+export function createMockAuthSession(
+  overrides: MockAuthSessionOverrides = {},
+): AuthSession {
+  return {
+    id: MOCK_USER_ID_CLIENT,
+    firstName: 'Иван',
+    lastName: 'Петров',
+    role: UserRole.Client,
+    avatarUrl: null,
+    ...overrides,
+  };
+}
+
+export const mockClientAuthSession = createMockAuthSession();
+
+export const mockFreelancerAuthSession = createMockAuthSession({
+  id: MOCK_USER_ID_FREELANCER,
+  role: UserRole.Freelancer,
 });

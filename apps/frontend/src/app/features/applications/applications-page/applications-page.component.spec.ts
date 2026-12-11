@@ -8,9 +8,10 @@ import {
   createMockTaskApplicationResponse,
   createMockTaskCategoryResponse,
   createMockUserResponse,
-  mockFreelancerUserResponse,
+  mockFreelancerAuthSession,
 } from '@freelance-platform/shared-mock';
 import {
+  AuthSession,
   TaskApplicationResponse,
   TaskApplicationStatus,
   UserResponse,
@@ -81,7 +82,7 @@ describe('ApplicationsPageComponent testing', () => {
 
     const authStore = {
       isAuthenticated: signal(true),
-      user: signal<UserResponse | null>(mockFreelancerUserResponse),
+      user: signal<AuthSession | null>(mockFreelancerAuthSession),
       profile: signal<UserResponse | null>(null),
       logout: vi.fn(),
     };

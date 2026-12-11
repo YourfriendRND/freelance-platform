@@ -2,8 +2,8 @@ import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { AuthStore } from '@freelance-platform/client-state';
-import { createMockUserResponse, mockFreelancerUserResponse } from '@freelance-platform/shared-mock';
-import { UserResponse, UserRole } from '@freelance-platform/shared-types';
+import { createMockAuthSession } from '@freelance-platform/shared-mock';
+import { AuthSession, UserRole } from '@freelance-platform/shared-types';
 import { of } from 'rxjs';
 import { findButtonByLabel } from '../../../testing/button-by-label';
 import { WelcomeHeroComponent } from './welcome-hero.component';
@@ -12,7 +12,7 @@ describe('WelcomeHeroComponent testing', () => {
   let fixture: ComponentFixture<WelcomeHeroComponent>;
 
   async function setup(options: {
-    user: UserResponse | null;
+    user: AuthSession | null;
     sessionResolved: boolean;
   }): Promise<void> {
     await TestBed.configureTestingModule({
@@ -79,8 +79,7 @@ describe('WelcomeHeroComponent testing', () => {
 
   it('should show only find work to a freelancer', async () => {
     await setup({
-      user: createMockUserResponse({
-        ...mockFreelancerUserResponse,
+      user: createMockAuthSession({
         role: UserRole.Freelancer,
       }),
       sessionResolved: true,
@@ -97,7 +96,7 @@ describe('WelcomeHeroComponent testing', () => {
 
   it('should show only publish task to a customer', async () => {
     await setup({
-      user: createMockUserResponse({ role: UserRole.Client }),
+      user: createMockAuthSession({ role: UserRole.Client }),
       sessionResolved: true,
     });
     const router = TestBed.inject(Router);

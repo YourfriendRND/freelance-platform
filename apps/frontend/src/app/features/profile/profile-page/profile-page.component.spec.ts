@@ -5,8 +5,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { SkillApi, UserApi } from '@freelance-platform/client-api';
 import { AuthStore } from '@freelance-platform/client-state';
-import { createMockUserResponse, MOCK_USER_EMAIL } from '@freelance-platform/shared-mock';
-import { UserResponse, UserRole } from '@freelance-platform/shared-types';
+import { createMockAuthSession, createMockUserResponse, MOCK_USER_EMAIL } from '@freelance-platform/shared-mock';
+import { AuthSession, toAuthSession, UserResponse, UserRole } from '@freelance-platform/shared-types';
 import { Observable, of, tap, throwError } from 'rxjs';
 import { findButtonByLabel } from '../../../testing/button-by-label';
 import { setField } from '../../../testing/set-field';
@@ -16,12 +16,15 @@ import { ProfilePageComponent } from './profile-page.component';
 describe('ProfilePageComponent testing', () => {
   let fixture: ComponentFixture<ProfilePageComponent>;
   let setProfile: ReturnType<typeof vi.fn>;
+  let setUser: ReturnType<typeof vi.fn>;
   let loadProfile: ReturnType<typeof vi.fn>;
+  let ensureSession: ReturnType<typeof vi.fn>;
+  let session = signal<AuthSession | null>(null);
   let userApi: {
     update: ReturnType<typeof vi.fn>;
   };
 
-  const sessionUser: UserResponse = createMockUserResponse({
+  const sessionUser: AuthSession = createMockAuthSession({
     firstName: 'Сессия',
     lastName: 'Пользователь',
   });
@@ -35,13 +38,18 @@ describe('ProfilePageComponent testing', () => {
   });
 
   async function setup(
-    user: UserResponse | null,
+    user: AuthSession | null,
     response: Observable<UserResponse> = of(profileUser),
   ): Promise<void> {
     const profile = signal<UserResponse | null>(null);
+    session = signal<AuthSession | null>(user);
     setProfile = vi.fn((saved: UserResponse) => {
       profile.set(saved);
     });
+    setUser = vi.fn((saved: AuthSession) => {
+      session.set(saved);
+    });
+    ensureSession = vi.fn();
     loadProfile = vi.fn(() =>
       response.pipe(
         tap({
@@ -63,11 +71,13 @@ describe('ProfilePageComponent testing', () => {
           provide: AuthStore,
           useValue: {
             isAuthenticated: signal(user !== null),
-            user: signal<UserResponse | null>(user),
+            user: session,
             profile,
             logout: vi.fn(),
             loadProfile,
+            ensureSession,
             setProfile,
+            setUser,
           },
         },
         { provide: UserApi, useValue: userApi },
@@ -118,6 +128,21 @@ describe('ProfilePageComponent testing', () => {
     expect(root().textContent).toContain('Подтвержден');
     expect(root().querySelector('.profile-card__avatar-image')).toBeNull();
     expect(root().textContent).not.toContain('Навыки');
+    expect(card?.displayName()).not.toBe('Сессия Пользователь');
+
+    session.set(
+      createMockAuthSession({
+        firstName: 'Другая',
+        lastName: 'Сессия',
+        role: sessionUser.role,
+      }),
+    );
+    fixture.detectChanges();
+
+    expect(card?.displayName()).toBe('Иван Петров');
+    expect(card?.email()).toBe(MOCK_USER_EMAIL);
+    expect(card?.bio()).toBe('Ищу исполнителей для своих проектов');
+    expect(card?.rating()).toBe(4.8);
 
     const statisticValues = Array.from(
       root().querySelectorAll('.profile-statistics__value'),
@@ -216,6 +241,8 @@ describe('ProfilePageComponent testing', () => {
 
     expect(userApi.update).not.toHaveBeenCalled();
     expect(setProfile).not.toHaveBeenCalled();
+    expect(setUser).not.toHaveBeenCalled();
+    expect(ensureSession).not.toHaveBeenCalled();
     expect(findButtonByLabel(root(), 'Редактировать').textContent?.trim()).toBe('Редактировать');
   });
 
@@ -245,7 +272,11 @@ describe('ProfilePageComponent testing', () => {
       birthday: null,
     });
     expect(setProfile).toHaveBeenCalledWith(updatedUser);
+    expect(setUser).toHaveBeenCalledWith(toAuthSession(updatedUser));
+    expect(loadProfile).toHaveBeenCalledTimes(1);
+    expect(ensureSession).not.toHaveBeenCalled();
     expect(profileCard()?.displayName()).toBe('Мария');
+    expect(root().querySelector('.ui-header__user-name')?.textContent?.trim()).toBe('Мария');
   });
 
   it('should keep loaded skills when the saved profile omits them', async () => {
@@ -273,7 +304,11 @@ describe('ProfilePageComponent testing', () => {
       freelancer.id,
       expect.objectContaining({ firstName: 'Мария', skills: ['TypeScript'] }),
     );
-    expect(setProfile).toHaveBeenCalledWith({ ...updatedUser, skills });
+    const savedProfile = { ...updatedUser, skills };
+
+    expect(setProfile).toHaveBeenCalledWith(savedProfile);
+    expect(setUser).toHaveBeenCalledWith(toAuthSession(savedProfile));
+    expect(ensureSession).not.toHaveBeenCalled();
     expect(profileCard()?.skills()).toEqual(['TypeScript']);
     expect(root().textContent).toContain('TypeScript');
   });
@@ -309,6 +344,8 @@ describe('ProfilePageComponent testing', () => {
       expect.objectContaining({ skills: ['TypeScript', 'Angular'] }),
     );
     expect(setProfile).toHaveBeenCalledWith(updatedUser);
+    expect(setUser).toHaveBeenCalledWith(toAuthSession(updatedUser));
+    expect(ensureSession).not.toHaveBeenCalled();
     expect(profileCard()?.skills()).toEqual(['TypeScript', 'Angular']);
     expect(root().textContent).toContain('Angular');
   });

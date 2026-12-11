@@ -12,20 +12,23 @@ import { TestBed } from '@angular/core/testing';
 import {
   API_BASE_URL,
   AUTH_SESSION_INVALIDATOR,
+  AUTH_SESSION_WRITER,
   authRefreshInterceptor,
   credentialsInterceptor,
 } from '@freelance-platform/http';
-import { mockClientUserResponse } from '@freelance-platform/shared-mock';
+import { mockClientAuthSession } from '@freelance-platform/shared-mock';
 
 describe('authRefreshInterceptor testing', () => {
   let httpClient: HttpClient;
   let http: HttpTestingController;
   let invalidateSession: ReturnType<typeof vi.fn>;
+  let writeSession: ReturnType<typeof vi.fn>;
 
   const taskList = { items: [] };
 
   beforeEach(() => {
     invalidateSession = vi.fn();
+    writeSession = vi.fn();
 
     TestBed.configureTestingModule({
       providers: [
@@ -35,6 +38,7 @@ describe('authRefreshInterceptor testing', () => {
         provideHttpClientTesting(),
         { provide: API_BASE_URL, useValue: '/api' },
         { provide: AUTH_SESSION_INVALIDATOR, useValue: invalidateSession },
+        { provide: AUTH_SESSION_WRITER, useValue: writeSession },
       ],
     });
 
@@ -70,7 +74,7 @@ describe('authRefreshInterceptor testing', () => {
     expect(refreshRequest.request.body).toEqual({});
     expect(refreshRequest.request.withCredentials).toBe(true);
 
-    refreshRequest.flush(mockClientUserResponse);
+    refreshRequest.flush(mockClientAuthSession);
 
     const retryRequest = http.expectOne('/api/tasks');
 
@@ -79,6 +83,8 @@ describe('authRefreshInterceptor testing', () => {
     retryRequest.flush(taskList);
 
     expect(result).toEqual(taskList);
+    expect(writeSession).toHaveBeenCalledTimes(1);
+    expect(writeSession).toHaveBeenCalledWith(mockClientAuthSession);
     expect(invalidateSession).not.toHaveBeenCalled();
   });
 
@@ -104,6 +110,7 @@ describe('authRefreshInterceptor testing', () => {
 
     expect(thrownError).toBeInstanceOf(HttpErrorResponse);
     expect((thrownError as HttpErrorResponse).status).toBe(401);
+    expect(writeSession).not.toHaveBeenCalled();
     expect(invalidateSession).not.toHaveBeenCalled();
   });
 
@@ -119,6 +126,7 @@ describe('authRefreshInterceptor testing', () => {
     flushUnauthorized('/api/tasks');
     flushUnauthorized('/api/auth/refresh');
 
+    expect(writeSession).not.toHaveBeenCalled();
     expect(invalidateSession).toHaveBeenCalledTimes(1);
     expect(thrownError).toBeInstanceOf(HttpErrorResponse);
     expect((thrownError as HttpErrorResponse).status).toBe(401);
@@ -144,13 +152,15 @@ describe('authRefreshInterceptor testing', () => {
 
     expect(refreshRequest.request.method).toBe('POST');
 
-    refreshRequest.flush(mockClientUserResponse);
+    refreshRequest.flush(mockClientAuthSession);
 
     http.expectOne('/api/tasks').flush(taskList);
     http.expectOne('/api/profile').flush(profile);
 
     expect(tasksResult).toEqual(taskList);
     expect(profileResult).toEqual(profile);
+    expect(writeSession).toHaveBeenCalledTimes(1);
+    expect(writeSession).toHaveBeenCalledWith(mockClientAuthSession);
     expect(invalidateSession).not.toHaveBeenCalled();
   });
 
@@ -171,6 +181,7 @@ describe('authRefreshInterceptor testing', () => {
     http.expectNone('/api/auth/refresh');
     expect(thrownError).toBeInstanceOf(HttpErrorResponse);
     expect((thrownError as HttpErrorResponse).status).toBe(403);
+    expect(writeSession).not.toHaveBeenCalled();
     expect(invalidateSession).not.toHaveBeenCalled();
   });
 
@@ -187,6 +198,7 @@ describe('authRefreshInterceptor testing', () => {
 
     http.expectNone('/api/auth/refresh');
     expect(thrownError).toBeInstanceOf(HttpErrorResponse);
+    expect(writeSession).not.toHaveBeenCalled();
     expect(invalidateSession).not.toHaveBeenCalled();
   });
 });

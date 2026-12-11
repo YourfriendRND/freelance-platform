@@ -8,10 +8,12 @@ import {
   createMockTaskApplicationResponse,
   createMockTaskListResponse,
   createMockTaskResponse,
+  createMockAuthSession,
   createMockUserResponse,
   mockFreelancerUserResponse,
 } from '@freelance-platform/shared-mock';
 import {
+  AuthSession,
   CustomerTaskStats,
   TaskApplicationListResponse,
   TaskApplicationStatsResponse,
@@ -29,7 +31,7 @@ describe('AnalyticsPageComponent testing', () => {
   let fixture: ComponentFixture<AnalyticsPageComponent>;
   let authStore: {
     isAuthenticated: ReturnType<typeof signal<boolean>>;
-    user: ReturnType<typeof signal<UserResponse | null>>;
+    user: ReturnType<typeof signal<AuthSession | null>>;
     profile: ReturnType<typeof signal<UserResponse | null>>;
     loadProfile: ReturnType<typeof vi.fn>;
     logout: ReturnType<typeof vi.fn>;
@@ -107,7 +109,15 @@ describe('AnalyticsPageComponent testing', () => {
     const profileSignal = signal<UserResponse | null>(null);
     authStore = {
       isAuthenticated: signal(true),
-      user: signal<UserResponse | null>(user),
+      user: signal<AuthSession | null>(
+        createMockAuthSession({
+          id: user.id,
+          firstName: user.firstName,
+          lastName: user.lastName ?? '',
+          role: user.role,
+          avatarUrl: user.avatarUrl,
+        }),
+      ),
       profile: profileSignal,
       loadProfile: vi.fn(() => {
         profileSignal.set(user);
@@ -278,13 +288,25 @@ describe('AnalyticsPageComponent testing', () => {
     });
 
     it('should keep the profile card when only the session user changes', () => {
-      authStore.user.set({ ...freelancer, firstName: 'Сессия', skills: [] });
+      authStore.user.set(
+        createMockAuthSession({
+          id: freelancer.id,
+          firstName: 'Сессия',
+          lastName: freelancer.lastName ?? '',
+          role: freelancer.role,
+          avatarUrl: freelancer.avatarUrl,
+        }),
+      );
       fixture.detectChanges();
 
       expect(root().querySelector('.analytics-profile__name')?.textContent?.trim()).toBe(
         'Иван Петров',
       );
+      expect(root().textContent).toContain('С возвращением, Иван Петров!');
+      expect(root().textContent).toContain('Делаю интерфейсы');
       expect(root().textContent).toContain('TypeScript');
+      expect(root().textContent).toContain('4.9');
+      expect(root().textContent).not.toContain('Сессия');
     });
 
     it('should navigate to the task list from the header button', () => {
