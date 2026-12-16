@@ -2,6 +2,7 @@ import {
   FindMyTasksQuery,
   FindTasksQuery,
   PublicTaskStatus,
+  TASK_SEARCH_MAX_LENGTH,
   TASK_STATUS_LABEL,
   TaskSort,
   TaskStatus,
@@ -89,16 +90,21 @@ export function toTasksFiltersSelection(value: TasksFiltersFormValue): TasksFilt
   return selection;
 }
 
-/** Собирает публичный запрос списка из значений формы. Поиск и черновик не включает. */
+/** Собирает публичный запрос списка из значений формы. Черновик не включает. */
 export function toFindTasksQuery(value: TasksFiltersFormValue): FindTasksQuery {
   return toPublicTasksQuery(toTasksFiltersSelection(value));
 }
 
-/** Собирает запрос «Моих задач». Поиск не включает, черновик сохраняет. */
+/** Собирает запрос «Моих задач». Черновик сохраняет, длинный поиск обрезает. */
 export function toMyTasksQuery(selection: TasksFiltersSelection): FindMyTasksQuery {
   const query: FindMyTasksQuery = {
     sort: selection.sort,
   };
+  const search = toTaskSearchQuery(selection.search);
+
+  if (search !== undefined) {
+    query.search = search;
+  }
 
   if (selection.categoryId) {
     query.categoryId = selection.categoryId;
@@ -119,11 +125,16 @@ export function toMyTasksQuery(selection: TasksFiltersSelection): FindMyTasksQue
   return query;
 }
 
-/** Собирает публичный запрос списка из набора фильтров. Поиск и черновик не включает. */
+/** Собирает публичный запрос списка из набора фильтров. Черновик не включает, длинный поиск обрезает. */
 export function toPublicTasksQuery(selection: TasksFiltersSelection): FindTasksQuery {
   const query: FindTasksQuery = {
     sort: selection.sort,
   };
+  const search = toTaskSearchQuery(selection.search);
+
+  if (search !== undefined) {
+    query.search = search;
+  }
 
   if (selection.categoryId) {
     query.categoryId = selection.categoryId;
@@ -144,6 +155,17 @@ export function toPublicTasksQuery(selection: TasksFiltersSelection): FindTasksQ
   return query;
 }
 
+/** Оставляет поиск для API. Пустую строку отбрасывает, длинную обрезает. */
+function toTaskSearchQuery(search: string | undefined): string | undefined {
+  const trimmed = search?.trim();
+
+  if (!trimmed) {
+    return undefined;
+  }
+
+  return trimmed.slice(0, TASK_SEARCH_MAX_LENGTH);
+}
+
 /** Возвращает значения формы для восстановления из набора фильтров. */
 export function toTasksFiltersFormValue(selection: TasksFiltersSelection): TasksFiltersPatchValue {
   return {
@@ -154,6 +176,17 @@ export function toTasksFiltersFormValue(selection: TasksFiltersSelection): Tasks
     budgetMax: selection.budgetMax ?? null,
     sort: selection.sort,
   };
+}
+
+/** Проверяет, что в запросе списка есть поиск или фильтр, кроме сортировки. */
+export function hasAppliedListFilters(query: FindTasksQuery): boolean {
+  return (
+    query.search !== undefined ||
+    query.categoryId !== undefined ||
+    query.status !== undefined ||
+    query.budgetMin !== undefined ||
+    query.budgetMax !== undefined
+  );
 }
 
 /** Сравнивает два набора фильтров, включая поиск. */

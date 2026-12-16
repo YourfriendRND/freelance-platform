@@ -134,6 +134,54 @@ describe('TaskApi testing', () => {
     request.flush(listResponse);
   });
 
+  it('should request the task list with search, filters, sort and pagination', () => {
+    const query: FindTasksQuery = {
+      page: PAGINATION_DEFAULT_PAGE,
+      limit: PAGINATION_DEFAULT_LIMIT,
+      categoryId: MOCK_TASK_CATEGORY_ID,
+      status: TaskStatus.Open,
+      budgetMin: TASKS_TEST_BUDGET_MIN,
+      budgetMax: TASKS_TEST_BUDGET_MAX,
+      sort: TaskSort.Oldest,
+      search: '  логотип  ',
+    };
+
+    api.findAll(query).subscribe();
+
+    const request = http.expectOne(
+      (httpRequest) =>
+        httpRequest.method === 'GET' &&
+        httpRequest.url === '/api/tasks' &&
+        httpRequest.params.get('search') === 'логотип' &&
+        httpRequest.params.get('categoryId') === MOCK_TASK_CATEGORY_ID &&
+        httpRequest.params.get('status') === TaskStatus.Open &&
+        httpRequest.params.get('budgetMin') === String(TASKS_TEST_BUDGET_MIN) &&
+        httpRequest.params.get('budgetMax') === String(TASKS_TEST_BUDGET_MAX) &&
+        httpRequest.params.get('sort') === TaskSort.Oldest &&
+        httpRequest.params.get('page') === String(PAGINATION_DEFAULT_PAGE) &&
+        httpRequest.params.get('limit') === String(PAGINATION_DEFAULT_LIMIT),
+    );
+
+    request.flush(listResponse);
+  });
+
+  it('should omit a blank search from the task list request', () => {
+    api.findAll({
+      page: PAGINATION_DEFAULT_PAGE,
+      limit: PAGINATION_DEFAULT_LIMIT,
+      search: '   ',
+    }).subscribe();
+
+    const request = http.expectOne(
+      (httpRequest) =>
+        httpRequest.method === 'GET' && httpRequest.url === '/api/tasks',
+    );
+
+    expect(request.request.params.has('search')).toBe(false);
+
+    request.flush(listResponse);
+  });
+
   it('should request the task list with sort', () => {
     api.findAll({
       page: PAGINATION_DEFAULT_PAGE,
@@ -146,6 +194,37 @@ describe('TaskApi testing', () => {
         httpRequest.method === 'GET' &&
         httpRequest.url === '/api/tasks' &&
         httpRequest.params.get('sort') === TaskSort.BudgetDesc,
+    );
+
+    request.flush(listResponse);
+  });
+
+  it('should request my tasks with search, filters, sort and pagination', () => {
+    const query: FindMyTasksQuery = {
+      page: PAGINATION_DEFAULT_PAGE,
+      limit: PAGINATION_DEFAULT_LIMIT,
+      categoryId: MOCK_TASK_CATEGORY_ID,
+      status: TaskStatus.Draft,
+      budgetMin: TASKS_TEST_BUDGET_MIN,
+      budgetMax: TASKS_TEST_BUDGET_MAX,
+      sort: TaskSort.Newest,
+      search: 'логотип',
+    };
+
+    api.findMine(query).subscribe();
+
+    const request = http.expectOne(
+      (httpRequest) =>
+        httpRequest.method === 'GET' &&
+        httpRequest.url === '/api/tasks/my' &&
+        httpRequest.params.get('search') === 'логотип' &&
+        httpRequest.params.get('categoryId') === MOCK_TASK_CATEGORY_ID &&
+        httpRequest.params.get('status') === TaskStatus.Draft &&
+        httpRequest.params.get('budgetMin') === String(TASKS_TEST_BUDGET_MIN) &&
+        httpRequest.params.get('budgetMax') === String(TASKS_TEST_BUDGET_MAX) &&
+        httpRequest.params.get('sort') === TaskSort.Newest &&
+        httpRequest.params.get('page') === String(PAGINATION_DEFAULT_PAGE) &&
+        httpRequest.params.get('limit') === String(PAGINATION_DEFAULT_LIMIT),
     );
 
     request.flush(listResponse);

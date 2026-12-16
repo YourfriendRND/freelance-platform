@@ -14,6 +14,7 @@ import {
   FindTasksQuery,
   PAGINATION_DEFAULT_LIMIT,
   PAGINATION_DEFAULT_PAGE,
+  TASK_SEARCH_MAX_LENGTH,
   TaskCategoryResponse,
   TaskResponse,
   TaskSort,
@@ -150,6 +151,19 @@ describe('TasksPageComponent testing', () => {
     expect(root().querySelector('app-task-item')).toBeNull();
   });
 
+  it('should render a filtered empty state for search alone', () => {
+    listQuery.set({
+      page: PAGINATION_DEFAULT_PAGE,
+      limit: PAGINATION_DEFAULT_LIMIT,
+      search: 'логотип',
+    });
+    total.set(0);
+    fixture.detectChanges();
+
+    expect(root().textContent).toContain('По заданным фильтрам ничего не найдено');
+    expect(root().textContent).not.toContain('Список задач пуст');
+  });
+
   it('should render the API error message', () => {
     error.set('Сервис недоступен');
     fixture.detectChanges();
@@ -275,7 +289,7 @@ describe('TasksPageComponent testing', () => {
     });
   });
 
-  it('should write search into the address and keep it out of the api query', async () => {
+  it('should write search into the address and the api query', async () => {
     const router = TestBed.inject(Router);
     const navigate = vi.spyOn(router, 'navigate');
 
@@ -295,9 +309,49 @@ describe('TasksPageComponent testing', () => {
     expect(load).toHaveBeenLastCalledWith({
       page: PAGINATION_DEFAULT_PAGE,
       limit: PAGINATION_DEFAULT_LIMIT,
+      search: 'логотип',
       sort: TaskSort.Newest,
     });
-    expect(load.mock.calls.at(-1)?.[0]).not.toHaveProperty('search');
+  });
+
+  it('should keep search together with filters and sort', async () => {
+    const router = TestBed.inject(Router);
+    const navigate = vi.spyOn(router, 'navigate');
+
+    filtersComponent().filtersChange.emit({
+      search: 'логотип',
+      categoryId: category.id,
+      status: TaskStatus.Open,
+      budgetMin: TASKS_TEST_BUDGET_MIN,
+      budgetMax: TASKS_TEST_BUDGET_MAX,
+      sort: TaskSort.Oldest,
+    });
+    await fixture.whenStable();
+
+    expect(navigate).toHaveBeenCalledWith(
+      [],
+      expect.objectContaining({
+        replaceUrl: true,
+        queryParams: {
+          search: 'логотип',
+          categoryId: category.id,
+          status: TaskStatus.Open,
+          budgetMin: String(TASKS_TEST_BUDGET_MIN),
+          budgetMax: String(TASKS_TEST_BUDGET_MAX),
+          sort: TaskSort.Oldest,
+        },
+      }),
+    );
+    expect(load).toHaveBeenLastCalledWith({
+      page: PAGINATION_DEFAULT_PAGE,
+      limit: PAGINATION_DEFAULT_LIMIT,
+      search: 'логотип',
+      categoryId: category.id,
+      status: TaskStatus.Open,
+      budgetMin: TASKS_TEST_BUDGET_MIN,
+      budgetMax: TASKS_TEST_BUDGET_MAX,
+      sort: TaskSort.Oldest,
+    });
   });
 
   it('should fall back to a default category title', () => {
@@ -388,6 +442,68 @@ describe('TasksPageComponent category query', () => {
       sort: TaskSort.Newest,
     });
     expect(categorySelect.value).toBe(category.id);
+  });
+});
+
+describe('TasksPageComponent long search', () => {
+  it('should restore the full search and send the cut query', async () => {
+    const search = `${'я'.repeat(TASK_SEARCH_MAX_LENGTH)}хвост`;
+    const load = vi.fn();
+
+    await TestBed.configureTestingModule({
+      imports: [TasksPageComponent],
+      providers: [
+        provideRouter([]),
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            queryParamMap: of(convertToParamMap({ search })),
+          },
+        },
+        {
+          provide: AuthStore,
+          useValue: {
+            isAuthenticated: signal(false),
+            user: signal<AuthSession | null>(null),
+            profile: signal<UserResponse | null>(null),
+            logout: vi.fn(() => of(undefined)),
+          },
+        },
+        {
+          provide: TaskStore,
+          useValue: {
+            tasks: signal<TaskResponse[]>([]),
+            categories: signal<TaskCategoryResponse[]>([]),
+            isLoading: signal(false),
+            error: signal<string | null>(null),
+            total: signal(0),
+            listQuery: signal<FindTasksQuery>({
+              page: PAGINATION_DEFAULT_PAGE,
+              limit: PAGINATION_DEFAULT_LIMIT,
+            }),
+            page: computed(() => PAGINATION_DEFAULT_PAGE),
+            limit: computed(() => PAGINATION_DEFAULT_LIMIT),
+            categoryTitleById: () => new Map<string, string>(),
+            load,
+          },
+        },
+      ],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(TasksPageComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const searchInput = fixture.nativeElement.querySelector('#tasks-search') as HTMLInputElement;
+
+    expect(searchInput.value).toBe(search);
+    expect(load).toHaveBeenCalledWith({
+      page: PAGINATION_DEFAULT_PAGE,
+      limit: PAGINATION_DEFAULT_LIMIT,
+      search: 'я'.repeat(TASK_SEARCH_MAX_LENGTH),
+      sort: TaskSort.Newest,
+    });
   });
 });
 

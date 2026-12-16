@@ -273,6 +273,70 @@ describe('TaskStore testing', () => {
     });
   });
 
+  it('should reload the list when search changes', () => {
+    taskApi.findAll.mockReturnValue(of(taskList));
+    taskCategoryApi.findAll.mockReturnValue(of([category]));
+
+    store.load();
+    store.load({
+      page: PAGINATION_DEFAULT_PAGE,
+      limit: PAGINATION_DEFAULT_LIMIT,
+      search: 'логотип',
+    });
+
+    expect(taskApi.findAll).toHaveBeenNthCalledWith(2, {
+      page: PAGINATION_DEFAULT_PAGE,
+      limit: PAGINATION_DEFAULT_LIMIT,
+      search: 'логотип',
+    });
+    expect(store.listQuery()).toEqual({
+      page: PAGINATION_DEFAULT_PAGE,
+      limit: PAGINATION_DEFAULT_LIMIT,
+      search: 'логотип',
+    });
+  });
+
+  it('should not reload the list for the same search', () => {
+    taskApi.findAll.mockReturnValue(of(taskList));
+    taskCategoryApi.findAll.mockReturnValue(of([category]));
+
+    store.load({
+      page: PAGINATION_DEFAULT_PAGE,
+      limit: PAGINATION_DEFAULT_LIMIT,
+      search: 'логотип',
+    });
+    store.load({
+      page: PAGINATION_DEFAULT_PAGE,
+      limit: PAGINATION_DEFAULT_LIMIT,
+      search: 'логотип',
+    });
+
+    expect(taskApi.findAll).toHaveBeenCalledTimes(1);
+  });
+
+  it('should keep search when loading the next page', () => {
+    taskApi.findAll.mockReturnValue(of(taskList));
+    taskCategoryApi.findAll.mockReturnValue(of([category]));
+
+    store.load({
+      page: PAGINATION_DEFAULT_PAGE,
+      limit: PAGINATION_DEFAULT_LIMIT,
+      search: 'логотип',
+      sort: TaskSort.Oldest,
+    });
+    store.load({
+      ...store.listQuery(),
+      page: 2,
+    });
+
+    expect(taskApi.findAll).toHaveBeenNthCalledWith(2, {
+      page: 2,
+      limit: PAGINATION_DEFAULT_LIMIT,
+      search: 'логотип',
+      sort: TaskSort.Oldest,
+    });
+  });
+
   it('should keep sort when loading the next page', () => {
     taskApi.findAll.mockReturnValue(of(taskList));
     taskCategoryApi.findAll.mockReturnValue(of([category]));

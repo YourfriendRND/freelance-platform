@@ -37,6 +37,7 @@ export function categoryTitleById(
 
 export function hasAppliedFilters(filters: TasksFiltersSelection): boolean {
   return (
+    filters.search !== undefined ||
     filters.categoryId !== undefined ||
     filters.status !== undefined ||
     filters.budgetMin !== undefined ||
@@ -52,6 +53,7 @@ export function isSameTasksQuery(left: FindMyTasksQuery, right: FindMyTasksQuery
     left.status === right.status &&
     left.budgetMin === right.budgetMin &&
     left.budgetMax === right.budgetMax &&
-    left.sort === right.sort
+    left.sort === right.sort &&
+    left.search === right.search
   );
 }
