@@ -27,6 +27,12 @@ export function toTaskListParams(
     params['sort'] = query.sort;
   }
 
+  const search = query.search?.trim();
+
+  if (search) {
+    params['search'] = search;
+  }
+
   if (query.page !== undefined) {
     params['page'] = String(query.page);
   }

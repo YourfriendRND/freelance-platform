@@ -62,6 +62,10 @@ function normalizeListQuery(query: FindTasksQuery): FindTasksQuery {
     nextQuery.sort = query.sort;
   }
 
+  if (query.search !== undefined) {
+    nextQuery.search = query.search;
+  }
+
   return nextQuery;
 }
 
@@ -73,7 +77,8 @@ function isSameListQuery(left: FindTasksQuery, right: FindTasksQuery): boolean {
     left.status === right.status &&
     left.budgetMin === right.budgetMin &&
     left.budgetMax === right.budgetMax &&
-    left.sort === right.sort
+    left.sort === right.sort &&
+    left.search === right.search
   );
 }
 

@@ -9,7 +9,6 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, ParamMap, Router } from '@angular/router';
 import { TaskStore } from '@freelance-platform/client-state';
 import {
-  FindTasksQuery,
   PAGINATION_DEFAULT_PAGE,
   TaskSort,
   TaskViewData,
@@ -21,6 +20,7 @@ import { TasksPageContainerComponent } from '../tasks-page-container/tasks-page-
 import { TaskItemComponent } from '../task-item/task-item.component';
 import { TasksFiltersComponent } from '../tasks-filters/tasks-filters.component';
 import {
+  hasAppliedListFilters,
   TasksFiltersSelection,
   toPublicTasksQuery,
 } from '../tasks-filters/tasks-filters.model';
@@ -39,15 +39,6 @@ type TasksPageView = 'loading' | 'empty' | 'error' | 'list';
 const UNKNOWN_CATEGORY_TITLE = 'Без категории';
 const EMPTY_LIST_TITLE = 'Список задач пуст';
 const EMPTY_FILTERS_TITLE = 'По заданным фильтрам ничего не найдено';
-
-function hasAppliedListFilters(query: FindTasksQuery): boolean {
-  return (
-    query.categoryId !== undefined ||
-    query.status !== undefined ||
-    query.budgetMin !== undefined ||
-    query.budgetMax !== undefined
-  );
-}
 
 @Component({
   selector: 'app-tasks-page',
