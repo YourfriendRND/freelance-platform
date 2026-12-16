@@ -1,5 +1,10 @@
 import { convertToParamMap } from '@angular/router';
-import { PAGINATION_DEFAULT_PAGE, TaskSort, TaskStatus } from '@freelance-platform/shared-types';
+import {
+  PAGINATION_DEFAULT_PAGE,
+  TASK_SEARCH_MAX_LENGTH,
+  TaskSort,
+  TaskStatus,
+} from '@freelance-platform/shared-types';
 import { toMyTasksQuery, toPublicTasksQuery } from './tasks-filters.model';
 import {
   isCanonicalTasksListQuery,
@@ -113,6 +118,10 @@ describe('parseTasksListParams function testing', () => {
     expect(toTasksListQueryParams(publicParams)).toEqual({
       [TasksListQueryParam.Search]: 'черновик',
     });
+    expect(toPublicTasksQuery(publicParams.selection)).toEqual({
+      search: 'черновик',
+      sort: TaskSort.Newest,
+    });
     expect(mineParams.selection.status).toBe(TaskStatus.Draft);
     expect(toTasksListQueryParams(mineParams)).toEqual({
       [TasksListQueryParam.Search]: 'черновик',
@@ -120,7 +129,7 @@ describe('parseTasksListParams function testing', () => {
     });
   });
 
-  it('should keep search in the address and out of the api query', () => {
+  it('should keep search in the address and in the api query', () => {
     const params = parseTasksListParams(
       convertToParamMap({
         [TasksListQueryParam.Search]: 'логотип',
@@ -130,17 +139,38 @@ describe('parseTasksListParams function testing', () => {
       TasksListParamsMode.Mine,
     );
 
-    expect(toTasksListQueryParams(params)[TasksListQueryParam.Search]).toBe('логотип');
+    expect(params.page).toBe(4);
+    expect(toTasksListQueryParams(params)).toEqual({
+      [TasksListQueryParam.Search]: 'логотип',
+      [TasksListQueryParam.Status]: TaskStatus.Closed,
+      [TasksListQueryParam.Page]: '4',
+    });
     expect(toPublicTasksQuery(params.selection)).toEqual({
+      search: 'логотип',
       status: TaskStatus.Closed,
       sort: TaskSort.Newest,
     });
-    expect(toPublicTasksQuery(params.selection)).not.toHaveProperty(TasksListQueryParam.Search);
     expect(toMyTasksQuery(params.selection)).toEqual({
+      search: 'логотип',
       status: TaskStatus.Closed,
       sort: TaskSort.Newest,
     });
-    expect(toMyTasksQuery(params.selection)).not.toHaveProperty(TasksListQueryParam.Search);
+  });
+
+  it('should keep a long search in the address and cut it in the api query', () => {
+    const longSearch = ` ${'я'.repeat(TASK_SEARCH_MAX_LENGTH)}хвост `;
+    const params = parseTasksListParams(
+      convertToParamMap({
+        [TasksListQueryParam.Search]: longSearch,
+      }),
+      TasksListParamsMode.Public,
+    );
+    const storedSearch = 'я'.repeat(TASK_SEARCH_MAX_LENGTH) + 'хвост';
+
+    expect(params.selection.search).toBe(storedSearch);
+    expect(toTasksListQueryParams(params)[TasksListQueryParam.Search]).toBe(storedSearch);
+    expect(toPublicTasksQuery(params.selection).search).toBe('я'.repeat(TASK_SEARCH_MAX_LENGTH));
+    expect(toMyTasksQuery(params.selection).search).toBe('я'.repeat(TASK_SEARCH_MAX_LENGTH));
   });
 });
 

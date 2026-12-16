@@ -1,12 +1,14 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { createMockTaskCategoryResponse } from '@freelance-platform/shared-mock';
-import { TaskSort, TaskStatus } from '@freelance-platform/shared-types';
+import { TASK_SEARCH_MAX_LENGTH, TaskSort, TaskStatus } from '@freelance-platform/shared-types';
 import { TasksFiltersComponent } from './tasks-filters.component';
 import {
   TASKS_ALL_FILTER_VALUE,
+  TasksFiltersFormValue,
   TasksFiltersSelection,
   toFindTasksQuery,
   toMyTasksQuery,
+  toTasksFiltersSelection,
 } from './tasks-filters.model';
 import { TASKS_TEST_BUDGET_MAX, TASKS_TEST_BUDGET_MIN } from '../tasks-test.constants';
 
@@ -228,6 +230,52 @@ describe('TasksFiltersComponent testing', () => {
       status: TaskStatus.Draft,
       sort: TaskSort.Newest,
     });
+  });
+
+  it('should put search into the public and my tasks queries', () => {
+    const formValue = {
+      search: '  логотип  ',
+      category: TASKS_ALL_FILTER_VALUE,
+      status: TaskStatus.Open,
+      budgetMin: null,
+      budgetMax: null,
+      sort: TaskSort.Oldest,
+    };
+
+    expect(toFindTasksQuery(formValue)).toEqual({
+      search: 'логотип',
+      status: TaskStatus.Open,
+      sort: TaskSort.Oldest,
+    });
+    expect(
+      toMyTasksQuery({
+        search: 'логотип',
+        status: TaskStatus.Draft,
+        sort: TaskSort.Oldest,
+      }),
+    ).toEqual({
+      search: 'логотип',
+      status: TaskStatus.Draft,
+      sort: TaskSort.Oldest,
+    });
+  });
+
+  it('should keep a long search in the selection and cut it in the query', () => {
+    const search = `${'я'.repeat(TASK_SEARCH_MAX_LENGTH)}хвост`;
+    const formValue: TasksFiltersFormValue = {
+      search,
+      category: TASKS_ALL_FILTER_VALUE,
+      status: TASKS_ALL_FILTER_VALUE,
+      budgetMin: null,
+      budgetMax: null,
+      sort: TaskSort.Newest,
+    };
+
+    expect(toTasksFiltersSelection(formValue).search).toBe(search);
+    expect(toFindTasksQuery(formValue).search).toBe('я'.repeat(TASK_SEARCH_MAX_LENGTH));
+    expect(toMyTasksQuery({ search, sort: TaskSort.Newest }).search).toBe(
+      'я'.repeat(TASK_SEARCH_MAX_LENGTH),
+    );
   });
 
   it('should emit API filters', async () => {

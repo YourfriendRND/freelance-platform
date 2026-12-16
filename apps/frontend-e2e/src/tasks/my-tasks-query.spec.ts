@@ -50,7 +50,7 @@ test('my tasks query keeps the page in the address', async ({ page }) => {
   expect(readParams(page)).toBe(`${TaskStatus.Draft}|null|2`);
 });
 
-test('my tasks query drops an invalid status and keeps search out of the api request', async ({
+test('my tasks query drops an invalid status and sends search to the api', async ({
   page,
 }) => {
   const user = createRegisterUser('my-tasks-search', UserRole.Client);
@@ -76,7 +76,14 @@ test('my tasks query drops an invalid status and keeps search out of the api req
   }).toBe('логотип|null|null');
   await expect(page.locator('#tasks-search')).toHaveValue('логотип');
   await expect.poll(() => listUrls.length).toBeGreaterThan(0);
-  expect(listUrls.some((url) => new URL(url).searchParams.has('search'))).toBe(false);
+
+  const requestParams = new URL(listUrls[listUrls.length - 1] ?? '').searchParams;
+
+  expect(requestParams.get('search')).toBe('логотип');
+  expect(requestParams.get('status')).toBeNull();
+  expect(requestParams.get('foo')).toBeNull();
+  expect(requestParams.get('sort')).toBe(TaskSort.Newest);
+  expect(requestParams.get('page')).toBe('1');
 });
 
 function readParams(page: Page): string {

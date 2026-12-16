@@ -76,9 +76,7 @@ test('tasks query keeps the page in the address', async ({ page }) => {
   await expect(page.locator('#tasks-sort')).toHaveValue(TaskSort.Oldest);
 });
 
-test('tasks query drops invalid params and keeps search out of the api request', async ({
-  page,
-}) => {
+test('tasks query drops invalid params and sends search to the api', async ({ page }) => {
   const listUrls: string[] = [];
 
   page.on('request', (request) => {
@@ -106,7 +104,14 @@ test('tasks query drops invalid params and keeps search out of the api request',
   }).toBe('логотип|null|null|null|null');
   await expect(page.locator('#tasks-search')).toHaveValue('логотип');
   await expect.poll(() => listUrls.length).toBeGreaterThan(0);
-  expect(listUrls.some((url) => new URL(url).searchParams.has('search'))).toBe(false);
+
+  const params = new URL(listUrls[listUrls.length - 1] ?? '').searchParams;
+
+  expect(params.get('search')).toBe('логотип');
+  expect(params.get('status')).toBeNull();
+  expect(params.get('foo')).toBeNull();
+  expect(params.get('sort')).toBe(TaskSort.Newest);
+  expect(params.get('page')).toBe('1');
 });
 
 test('tasks query restores the list address after going back from a task', async ({ page }) => {
