@@ -9,6 +9,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, ParamMap, Router } from '@angular/router';
 import { TaskApi, TaskCategoryApi } from '@freelance-platform/client-api';
+import { applyKnownViewsCount, TaskStore } from '@freelance-platform/client-state';
 import { resolveHttpErrorMessage } from '@freelance-platform/http';
 import {
   FindMyTasksQuery,
@@ -63,6 +64,7 @@ import {
 export class MyTasksPageComponent {
   private readonly taskApi = inject(TaskApi);
   private readonly taskCategoryApi = inject(TaskCategoryApi);
+  private readonly taskStore = inject(TaskStore);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -85,8 +87,12 @@ export class MyTasksPageComponent {
 
   protected readonly tasks = computed<readonly TaskViewData[]>(() => {
     const titles = categoryTitleById(this.loadedCategories());
+    const tasks = applyKnownViewsCount(
+      this.loadedTasks(),
+      this.taskStore.viewsCountByTaskId(),
+    );
 
-    return this.loadedTasks().map((task) => toMyTaskListItem(task, titles));
+    return tasks.map((task) => toMyTaskListItem(task, titles));
   });
 
   protected readonly shownCount = computed(() => this.tasks().length);

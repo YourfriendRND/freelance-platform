@@ -17,6 +17,7 @@ import {
   TaskState,
 } from '@freelance-platform/shared-types';
 import { combineLatest, Observable, of, tap } from 'rxjs';
+import { applyKnownViewsCount } from './apply-known-views-count';
 
 const initialListQuery: FindTasksQuery = {
   page: PAGINATION_DEFAULT_PAGE,
@@ -34,6 +35,7 @@ const initialState: TaskState = {
   isListLoaded: false,
   error: null,
   selectedError: null,
+  viewsCountByTaskId: {},
 };
 
 function normalizeListQuery(query: FindTasksQuery): FindTasksQuery {
@@ -118,7 +120,7 @@ export const TaskStore = signalStore(
         combineLatest([taskApi.findAll(nextQuery), categoriesRequest]).subscribe({
           next: ([{ items, total }, categories]) => {
             patchState(store, {
-              tasks: items,
+              tasks: applyKnownViewsCount(items, store.viewsCountByTaskId()),
               categories,
               total,
               listQuery: nextQuery,
@@ -156,11 +158,18 @@ export const TaskStore = signalStore(
 
         combineLatest([taskApi.findOne(id), categoriesRequest]).subscribe({
           next: ([task, categories]) => {
+            const viewsCountByTaskId = {
+              ...store.viewsCountByTaskId(),
+              [task.id]: task.viewsCount,
+            };
+
             patchState(store, {
               selectedTask: task,
               categories,
               selectedError: null,
               isSelectedLoading: false,
+              viewsCountByTaskId,
+              tasks: applyKnownViewsCount(store.tasks(), viewsCountByTaskId),
             });
           },
           error: (error: unknown) => {

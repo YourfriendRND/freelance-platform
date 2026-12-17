@@ -4,7 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { TaskApi, TaskCategoryApi } from '@freelance-platform/client-api';
-import { AuthStore } from '@freelance-platform/client-state';
+import { AuthStore, TaskStore } from '@freelance-platform/client-state';
 import {
   createMockTaskCategoryResponse,
   createMockTaskListResponse,
@@ -63,6 +63,10 @@ describe('MyTasksPageComponent testing', () => {
         {
           provide: TaskCategoryApi,
           useValue: { findAll: () => of([category]) },
+        },
+        {
+          provide: TaskStore,
+          useValue: { viewsCountByTaskId: signal<Record<string, number>>({}) },
         },
       ],
     }).compileComponents();
@@ -270,6 +274,10 @@ describe('MyTasksPageComponent address', () => {
           provide: TaskCategoryApi,
           useValue: { findAll: () => of([category]) },
         },
+        {
+          provide: TaskStore,
+          useValue: { viewsCountByTaskId: signal<Record<string, number>>({}) },
+        },
       ],
     }).compileComponents();
 
@@ -324,6 +332,10 @@ describe('MyTasksPageComponent address', () => {
           provide: TaskCategoryApi,
           useValue: { findAll: () => of([category]) },
         },
+        {
+          provide: TaskStore,
+          useValue: { viewsCountByTaskId: signal<Record<string, number>>({}) },
+        },
       ],
     }).compileComponents();
 
@@ -342,5 +354,56 @@ describe('MyTasksPageComponent address', () => {
       search: 'я'.repeat(TASK_SEARCH_MAX_LENGTH),
       sort: TaskSort.Newest,
     });
+  });
+});
+
+describe('MyTasksPageComponent known views count', () => {
+  it('should show the known views count instead of a lower list count', async () => {
+    const category = createMockTaskCategoryResponse({ title: 'Дизайн и творчество' });
+    const ownTask = createMockTaskResponse({
+      title: 'Дизайн интернет-магазина',
+      categoryId: category.id,
+      customerId: mockClientUserResponse.id,
+      status: TaskStatus.Open,
+      viewsCount: 5,
+    });
+    const findMine = vi.fn(() => of(createMockTaskListResponse({ items: [ownTask], total: 1 })));
+
+    await TestBed.configureTestingModule({
+      imports: [MyTasksPageComponent],
+      providers: [
+        provideRouter([]),
+        {
+          provide: AuthStore,
+          useValue: {
+            isAuthenticated: signal(true),
+            user: signal<AuthSession | null>(mockClientAuthSession),
+            profile: signal<UserResponse | null>(null),
+            logout: vi.fn(),
+          },
+        },
+        { provide: TaskApi, useValue: { findMine } },
+        {
+          provide: TaskCategoryApi,
+          useValue: { findAll: () => of([category]) },
+        },
+        {
+          provide: TaskStore,
+          useValue: {
+            viewsCountByTaskId: signal<Record<string, number>>({ [ownTask.id]: 9 }),
+          },
+        },
+      ],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(MyTasksPageComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+
+    expect(text).toContain('9 просмотров');
+    expect(text).not.toContain('5 просмотров');
   });
 });
