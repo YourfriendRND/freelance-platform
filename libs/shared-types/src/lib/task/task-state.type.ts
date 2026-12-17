@@ -12,4 +12,5 @@ export type TaskState = {
   isListLoaded: boolean;
   error: string | null;
   selectedError: string | null;
+  viewsCountByTaskId: Record<string, number>;
 };
