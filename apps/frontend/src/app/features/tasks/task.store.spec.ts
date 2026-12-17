@@ -66,6 +66,7 @@ describe('TaskStore testing', () => {
     expect(store.isListLoaded()).toBe(false);
     expect(store.error()).toBeNull();
     expect(store.selectedError()).toBeNull();
+    expect(store.viewsCountByTaskId()).toEqual({});
   });
 
   it('should load tasks and categories together', () => {
@@ -451,6 +452,102 @@ describe('TaskStore testing', () => {
 
     expect(store.selectedError()).toBe('Не удалось загрузить задачу');
     expect(store.isSelectedLoading()).toBe(false);
+  });
+
+  it('should copy the card views count into the loaded list', () => {
+    const otherTask = createMockTaskResponse({
+      id: '2c8e1a97-0a01-4b62-8d11-7e9f0a1b2c02',
+      categoryId: category.id,
+      viewsCount: 3,
+    });
+    const listedTask = createMockTaskResponse({
+      ...task,
+      viewsCount: 1,
+    });
+    const viewedTask = createMockTaskResponse({
+      ...task,
+      viewsCount: 4,
+    });
+
+    taskApi.findAll.mockReturnValue(
+      of(createMockTaskListResponse({ items: [listedTask, otherTask] })),
+    );
+    taskApi.findOne.mockReturnValue(of(viewedTask));
+    taskCategoryApi.findAll.mockReturnValue(of([category]));
+
+    store.load();
+    const unchangedTask = store.tasks()[1];
+    store.loadById(task.id);
+
+    expect(store.viewsCountByTaskId()).toEqual({ [task.id]: 4 });
+    expect(store.tasks()[0]?.viewsCount).toBe(4);
+    expect(store.tasks()[1]).toBe(unchangedTask);
+  });
+
+  it('should keep the list views count when loadById fails', () => {
+    taskApi.findAll.mockReturnValue(of(taskList));
+    taskApi.findOne.mockReturnValue(throwError(() => new Error('network')));
+    taskCategoryApi.findAll.mockReturnValue(of([category]));
+
+    store.load();
+    store.loadById(task.id);
+
+    expect(store.tasks()).toEqual([task]);
+    expect(store.viewsCountByTaskId()).toEqual({});
+    expect(store.selectedError()).toBe('Не удалось загрузить задачу');
+  });
+
+  it('should keep the card views count when the next list response is lower', () => {
+    const listedTask = createMockTaskResponse({
+      ...task,
+      viewsCount: 1,
+    });
+    const viewedTask = createMockTaskResponse({
+      ...task,
+      viewsCount: 6,
+    });
+    const staleTask = createMockTaskResponse({
+      ...task,
+      viewsCount: 2,
+    });
+
+    taskApi.findAll
+      .mockReturnValueOnce(of(createMockTaskListResponse({ items: [listedTask] })))
+      .mockReturnValueOnce(
+        of(createMockTaskListResponse({ items: [staleTask], page: 2 })),
+      );
+    taskApi.findOne.mockReturnValue(of(viewedTask));
+    taskCategoryApi.findAll.mockReturnValue(of([category]));
+
+    store.load();
+    store.loadById(task.id);
+    store.load({
+      ...store.listQuery(),
+      page: 2,
+    });
+
+    expect(store.page()).toBe(2);
+    expect(store.tasks()[0]?.viewsCount).toBe(6);
+    expect(store.viewsCountByTaskId()).toEqual({ [task.id]: 6 });
+  });
+
+  it('should keep the copied views count after clearSelected', () => {
+    const viewedTask = createMockTaskResponse({
+      ...task,
+      viewsCount: 6,
+    });
+
+    taskApi.findAll.mockReturnValue(of(taskList));
+    taskApi.findOne.mockReturnValue(of(viewedTask));
+    taskCategoryApi.findAll.mockReturnValue(of([category]));
+
+    store.load();
+    store.loadById(task.id);
+    store.clearSelected();
+
+    expect(store.selectedTask()).toBeNull();
+    expect(store.viewsCountByTaskId()).toEqual({ [task.id]: 6 });
+    expect(store.tasks()[0]?.viewsCount).toBe(6);
   });
 
   it('should clear the selected task', () => {
