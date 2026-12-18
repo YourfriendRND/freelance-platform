@@ -101,7 +101,11 @@
       [disabled]="submitting()"
       (clicked)="onSubmit()"
     >
-      {{ submitting() ? 'Создание...' : 'Создать задачу' }}
+      @if (task()) {
+        {{ submitting() ? 'Сохранение...' : 'Сохранить' }}
+      } @else {
+        {{ submitting() ? 'Создание...' : 'Создать задачу' }}
+      }
     </ui-button>
     <ui-button
       type="button"

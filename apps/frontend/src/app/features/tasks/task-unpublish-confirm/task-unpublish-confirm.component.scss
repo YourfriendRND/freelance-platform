@@ -1,0 +1,60 @@
+.task-unpublish-confirm__header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.5rem 3.5rem 1.25rem 1.5rem;
+}
+
+.task-unpublish-confirm__title {
+  margin: 0;
+  color: var(--color-text);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.task-unpublish-confirm__lead {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.task-unpublish-confirm__error {
+  margin: 0;
+  padding: 0 1.5rem 1rem;
+  color: var(--color-danger);
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+}
+
+.task-unpublish-confirm__actions {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 1rem 1.5rem;
+  border-top: 1px solid var(--color-border);
+  background: #f9fafb;
+}
+
+.task-unpublish-confirm__cancel {
+  padding: 0.25rem 0.25rem;
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--color-text-muted);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+}

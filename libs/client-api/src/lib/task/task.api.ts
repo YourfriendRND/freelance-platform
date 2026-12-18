@@ -9,6 +9,7 @@ import {
   FindTasksQuery,
   TaskListResponse,
   TaskResponse,
+  UpdateTaskRequest,
 } from '@freelance-platform/shared-types';
 import { toTaskListParams } from './task-list-params';
 
@@ -51,5 +52,9 @@ export class TaskApi {
 
   create(body: CreateTaskRequest): Observable<TaskResponse> {
     return this.http.post<TaskResponse>(`${this.apiBaseUrl}/tasks`, body);
+  }
+
+  update(id: string, body: UpdateTaskRequest): Observable<TaskResponse> {
+    return this.http.patch<TaskResponse>(`${this.apiBaseUrl}/tasks/${id}`, body);
   }
 }

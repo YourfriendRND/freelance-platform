@@ -19,6 +19,14 @@ export const tasksRoutes: Route[] = [
       ),
   },
   {
+    path: ':id/edit',
+    canActivate: [sessionGuard],
+    loadComponent: () =>
+      import('./task-edit-page/task-edit-page.component').then(
+        (module) => module.TaskEditPageComponent,
+      ),
+  },
+  {
     path: ':id',
     loadComponent: () =>
       import('./task-details-page/task-details-page.component').then(

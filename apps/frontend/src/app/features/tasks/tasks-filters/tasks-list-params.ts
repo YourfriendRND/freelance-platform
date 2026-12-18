@@ -138,6 +138,23 @@ export function toTaskDetailsQueryParams(
   };
 }
 
+/** Собирает query карточки: источник списка и канонические фильтры, без посторонних ключей. */
+export function toTaskCardQueryParams(paramMap: ParamMap): Record<string, string> {
+  const { path, queryParams } = parseTasksListReturn(paramMap);
+  const params: Record<string, string> = {
+    [TasksDetailsQueryParam.From]:
+      path === '/my-tasks' ? TasksListOrigin.MyTasks : TasksListOrigin.Tasks,
+  };
+
+  for (const [key, value] of Object.entries(queryParams)) {
+    if (value !== undefined) {
+      params[key] = value;
+    }
+  }
+
+  return params;
+}
+
 /** Разбирает query карточки в путь списка и канонические параметры возврата. */
 export function parseTasksListReturn(paramMap: ParamMap): TasksListReturnTarget {
   const origin = parseOrigin(paramMap.get(TasksDetailsQueryParam.From));

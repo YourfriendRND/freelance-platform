@@ -14,6 +14,8 @@ export type CreateTaskRequest = {
   categoryId: string;
 };
 
+export type UpdateTaskRequest = Partial<CreateTaskRequest>;
+
 export type TaskResponse = {
   id: string;
   title: string;

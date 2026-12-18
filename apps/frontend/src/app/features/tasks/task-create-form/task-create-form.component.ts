@@ -2,7 +2,9 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   inject,
+  input,
   output,
   signal,
 } from '@angular/core';
@@ -25,8 +27,10 @@ import {
   TASK_STATUS_LABEL,
   TaskCategoryResponse,
   TaskExecutionType,
+  TaskResponse,
   TaskStatus,
 } from '@freelance-platform/shared-types';
+import { toTaskDeadlineInputValue } from './task-deadline-input';
 import {
   UiButtonComponent,
   UiSelectComponent,
@@ -46,6 +50,8 @@ type TaskCreateFormValue = {
 };
 
 type TaskCreateControlName = keyof TaskCreateFormValue;
+
+type TaskFormQueryParams = Record<string, string>;
 
 const TITLE_MIN_LENGTH = 2;
 const TITLE_MAX_LENGTH = 255;
@@ -107,6 +113,8 @@ function dateInputValidator(): ValidatorFn {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TaskCreateFormComponent {
+  readonly task = input<TaskResponse | null>(null);
+  readonly queryParams = input<TaskFormQueryParams>({});
   readonly cancel = output<void>();
 
   private readonly formBuilder = inject(NonNullableFormBuilder);
@@ -118,6 +126,7 @@ export class TaskCreateFormComponent {
   protected readonly categoryLoadError = signal<string | null>(null);
   protected readonly submitting = signal(false);
   protected readonly submitError = signal<string | null>(null);
+  private filledTaskId: string | null = null;
 
   protected readonly categoryOptions = computed<readonly UiSelectOption[]>(() =>
     this.categories().map(({ id, title }) => ({ value: id, label: title })),
@@ -183,6 +192,26 @@ export class TaskCreateFormComponent {
   );
 
   constructor() {
+    effect(() => {
+      const task = this.task();
+
+      if (!task || task.id === this.filledTaskId) {
+        return;
+      }
+
+      this.filledTaskId = task.id;
+      this.form.reset({
+        title: task.title,
+        description: task.description,
+        categoryId: task.categoryId,
+        budgetMin: String(task.budgetMin),
+        budgetMax: String(task.budgetMax),
+        deadline: toTaskDeadlineInputValue(task.deadline),
+        executionType: task.executionType,
+        status: task.status === TaskStatus.Open ? TaskStatus.Open : TaskStatus.Draft,
+      });
+    });
+
     this.taskCategoryApi.findAll().subscribe({
       next: (categories) => {
         this.categories.set(categories);
@@ -224,17 +253,33 @@ export class TaskCreateFormComponent {
       executionType: value.executionType,
       status: value.status,
     };
+    const editing = this.task();
 
     this.submitting.set(true);
 
-    this.taskStore.create(body).subscribe({
+    const request = editing
+      ? this.taskStore.update(editing.id, body)
+      : this.taskStore.create(body);
+
+    request.subscribe({
       next: () => {
         this.submitting.set(false);
+
+        if (editing) {
+          this.router.navigate(['/tasks', editing.id], {
+            queryParams: this.queryParams(),
+          });
+          return;
+        }
+
         this.router.navigate(['/tasks']);
       },
       error: (error: unknown) => {
         this.submitting.set(false);
-        this.applyServerError(error);
+        this.applyServerError(
+          error,
+          editing ? 'Не удалось сохранить задачу' : 'Не удалось создать задачу',
+        );
       },
     });
   }
@@ -320,7 +365,7 @@ export class TaskCreateFormComponent {
     return null;
   }
 
-  private applyServerError(error: unknown): void {
+  private applyServerError(error: unknown, fallback: string): void {
     const messages = this.extractServerMessages(error);
     const hasFieldError = messages.some((message) => {
       const controlName = this.resolveServerField(message);
@@ -335,7 +380,7 @@ export class TaskCreateFormComponent {
 
     if (!hasFieldError) {
       this.submitError.set(
-        resolveHttpErrorMessage(error, 'Не удалось создать задачу'),
+        resolveHttpErrorMessage(error, fallback),
       );
     }
   }

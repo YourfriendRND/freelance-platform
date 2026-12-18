@@ -18,6 +18,7 @@ import { DashboardSidebarComponent } from '../../../dashboard/dashboard-sidebar/
 import { TaskDetailsApplyButtonComponent } from '../task-details-apply-button/task-details-apply-button.component';
 import { TaskDetailsApplyFormComponent } from '../task-details-apply-form/task-details-apply-form.component';
 import { TaskDetailsAsideComponent } from '../task-details-aside/task-details-aside.component';
+import { TaskDetailsOwnerActionsComponent } from '../task-details-owner-actions/task-details-owner-actions.component';
 import { TaskDetailsComponent } from '../task-details/task-details.component';
 import { TaskDetailsResponsesComponent } from '../task-details-responses/task-details-responses.component';
 import {
@@ -25,7 +26,11 @@ import {
   toTaskDetailsResponseCard,
 } from '../task-details-responses/task-details-responses.model';
 import { TasksPageContainerComponent } from '../tasks-page-container/tasks-page-container.component';
-import { parseTasksListReturn, TasksListOrigin } from '../tasks-filters/tasks-list-params';
+import {
+  parseTasksListReturn,
+  TasksListOrigin,
+  toTaskCardQueryParams,
+} from '../tasks-filters/tasks-list-params';
 import { ApplicationsPageView } from '../../applications/applications-list.model';
 
 const UNKNOWN_CATEGORY_TITLE = 'Без категории';
@@ -41,6 +46,7 @@ const UNKNOWN_CATEGORY_TITLE = 'Без категории';
     TaskDetailsComponent,
     TaskDetailsResponsesComponent,
     TaskDetailsAsideComponent,
+    TaskDetailsOwnerActionsComponent,
     TaskDetailsApplyButtonComponent,
     TaskDetailsApplyFormComponent,
   ],
@@ -77,6 +83,9 @@ export class TaskDetailsPageComponent {
   protected readonly ApplicationsPageView = ApplicationsPageView;
   protected readonly errorMessage = this.taskStore.selectedError;
   protected readonly listReturn = computed(() => parseTasksListReturn(this.queryParamMap()));
+  protected readonly editQueryParams = computed(() =>
+    toTaskCardQueryParams(this.queryParamMap()),
+  );
   protected readonly sidebarActiveItem = computed(() =>
     this.listReturn().path === '/my-tasks' ? TasksListOrigin.MyTasks : TasksListOrigin.Tasks,
   );

@@ -15,6 +15,7 @@ import {
   PAGINATION_DEFAULT_PAGE,
   TaskResponse,
   TaskState,
+  UpdateTaskRequest,
 } from '@freelance-platform/shared-types';
 import { combineLatest, Observable, of, tap } from 'rxjs';
 import { applyKnownViewsCount } from './apply-known-views-count';
@@ -183,6 +184,25 @@ export const TaskStore = signalStore(
             });
           },
         });
+      },
+      update(id: string, body: UpdateTaskRequest): Observable<TaskResponse> {
+        return taskApi.update(id, body).pipe(
+          tap((task) => {
+            const viewsCountByTaskId = {
+              ...store.viewsCountByTaskId(),
+              [task.id]: task.viewsCount,
+            };
+
+            patchState(store, {
+              selectedTask: task,
+              selectedError: null,
+              error: null,
+              isListLoaded: false,
+              viewsCountByTaskId,
+              tasks: applyKnownViewsCount(store.tasks(), viewsCountByTaskId),
+            });
+          }),
+        );
       },
       create(body: CreateTaskRequest): Observable<TaskResponse> {
         return taskApi.create(body).pipe(
