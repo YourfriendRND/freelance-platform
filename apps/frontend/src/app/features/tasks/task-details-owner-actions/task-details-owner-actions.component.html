@@ -1,0 +1,58 @@
+@switch (status()) {
+  @case (TaskStatus.Draft) {
+    <ui-button type="button" [fullWidth]="true" (clicked)="onEdit()">
+      <span class="task-details-owner-actions__icon" aria-hidden="true">
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M12 20h9"></path>
+          <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+        </svg>
+      </span>
+      Редактировать
+    </ui-button>
+  }
+  @case (TaskStatus.Open) {
+    <ui-button
+      type="button"
+      [fullWidth]="true"
+      [disabled]="submitting()"
+      (clicked)="onUnpublish()"
+    >
+      {{ submitting() ? 'Снятие...' : 'Снять с публикации' }}
+    </ui-button>
+  }
+  @case (TaskStatus.Closed) {
+    <ui-button
+      type="button"
+      [fullWidth]="true"
+      [disabled]="submitting()"
+      (clicked)="onRepublish()"
+    >
+      {{ submitting() ? 'Публикация...' : 'Опубликовать заново' }}
+    </ui-button>
+  }
+}
+
+@if (actionError(); as errorMessage) {
+  @if (!unpublishOpen()) {
+    <p class="task-details-owner-actions__error" role="alert">{{ errorMessage }}</p>
+  }
+}
+
+@if (unpublishOpen()) {
+  <app-task-unpublish-confirm
+    [submitting]="submitting()"
+    [error]="actionError()"
+    (confirmed)="onUnpublishConfirm()"
+    (closed)="onUnpublishClosed()"
+  />
+}

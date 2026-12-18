@@ -16,11 +16,13 @@ import {
 } from '@freelance-platform/shared-types';
 import { findButtonByLabel } from '../../../testing/button-by-label';
 import { setField } from '../../../testing/set-field';
+import { setSelect } from '../../../testing/set-select';
 import { TaskCreateFormComponent } from './task-create-form.component';
 
 describe('TaskCreateFormComponent testing', () => {
   let fixture: ComponentFixture<TaskCreateFormComponent>;
   let create: ReturnType<typeof vi.fn>;
+  let update: ReturnType<typeof vi.fn>;
 
   const category = createMockTaskCategoryResponse();
 
@@ -32,13 +34,14 @@ describe('TaskCreateFormComponent testing', () => {
 
   beforeEach(async () => {
     create = vi.fn().mockReturnValue(of(task));
+    update = vi.fn().mockReturnValue(of(task));
 
     await TestBed.configureTestingModule({
       imports: [TaskCreateFormComponent],
       providers: [
         provideRouter([]),
         { provide: TaskCategoryApi, useValue: { findAll: () => of([category]) } },
-        { provide: TaskStore, useValue: { create } },
+        { provide: TaskStore, useValue: { create, update } },
       ],
     }).compileComponents();
 
@@ -50,10 +53,8 @@ describe('TaskCreateFormComponent testing', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
-  function setSelect(selector: string, value: string): void {
-    const select = root().querySelector(selector) as HTMLSelectElement;
-    select.value = value;
-    select.dispatchEvent(new Event('change', { bubbles: true }));
+  function inputValue(selector: string): string {
+    return (root().querySelector(selector) as HTMLInputElement | HTMLSelectElement).value;
   }
 
   function fillValidForm(): CreateTaskRequest {
@@ -70,12 +71,12 @@ describe('TaskCreateFormComponent testing', () => {
 
     setField(fixture, '#task-create-title', body.title);
     setField(fixture, '#task-create-description', body.description);
-    setSelect('#task-create-category', body.categoryId);
+    setSelect(fixture, '#task-create-category', body.categoryId);
     setField(fixture, '#task-create-budget-min', String(body.budgetMin));
     setField(fixture, '#task-create-budget-max', String(body.budgetMax));
     setField(fixture, '#task-create-deadline', body.deadline);
-    setSelect('#task-create-execution-type', body.executionType);
-    setSelect('#task-create-status', body.status);
+    setSelect(fixture, '#task-create-execution-type', body.executionType);
+    setSelect(fixture, '#task-create-status', body.status);
     fixture.detectChanges();
 
     return body;
@@ -166,4 +167,86 @@ describe('TaskCreateFormComponent testing', () => {
 
     expect(root().textContent).toContain('Категория с "missing" не найдена');
   });
+
+  it('should save a draft with every field and return to the task card', () => {
+    const draft = createMockTaskResponse({
+      status: TaskStatus.Draft,
+      categoryId: category.id,
+      title: 'Черновик лендинга',
+      description: 'Подробное описание проекта '.repeat(5),
+      budgetMin: 10000,
+      budgetMax: 20000,
+      deadline: '2026-09-15T00:00:00.000Z',
+      executionType: TaskExecutionType.CustomerPlace,
+    });
+    const queryParams = {
+      from: 'my-tasks',
+      status: TaskStatus.Draft,
+      page: '2',
+    };
+    const router = TestBed.inject(Router);
+    const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    fixture.componentRef.setInput('task', draft);
+    fixture.componentRef.setInput('queryParams', queryParams);
+    fixture.detectChanges();
+
+    expect(inputValue('#task-create-title')).toBe(draft.title);
+    expect(inputValue('#task-create-description')).toBe(draft.description);
+    expect(inputValue('#task-create-category')).toBe(draft.categoryId);
+    expect(inputValue('#task-create-budget-min')).toBe(String(draft.budgetMin));
+    expect(inputValue('#task-create-budget-max')).toBe(String(draft.budgetMax));
+    expect(inputValue('#task-create-deadline')).toBe('2026-09-15');
+    expect(inputValue('#task-create-execution-type')).toBe(draft.executionType);
+    expect(inputValue('#task-create-status')).toBe(TaskStatus.Draft);
+
+    setSelect(fixture, '#task-create-status', TaskStatus.Open);
+    findButtonByLabel(root(), 'Сохранить').click();
+    fixture.detectChanges();
+
+    expect(create).not.toHaveBeenCalled();
+    expect(update).toHaveBeenCalledWith(draft.id, {
+      title: draft.title,
+      description: draft.description,
+      categoryId: draft.categoryId,
+      budgetMin: draft.budgetMin,
+      budgetMax: draft.budgetMax,
+      deadline: '2026-09-15',
+      executionType: draft.executionType,
+      status: TaskStatus.Open,
+    });
+    expect(navigate).toHaveBeenCalledWith(['/tasks', draft.id], { queryParams });
+  });
+
+  it('should keep the edit form open when saving fails', () => {
+    const draft = createMockTaskResponse({
+      status: TaskStatus.Draft,
+      categoryId: category.id,
+      title: 'Черновик лендинга',
+      description: 'Подробное описание проекта '.repeat(5),
+      deadline: '2026-09-15',
+    });
+    const router = TestBed.inject(Router);
+    const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    update.mockReturnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 400,
+            error: { message: 'Сервер отклонил сохранение' },
+          }),
+      ),
+    );
+    fixture.componentRef.setInput('task', draft);
+    fixture.detectChanges();
+
+    findButtonByLabel(root(), 'Сохранить').click();
+    fixture.detectChanges();
+
+    expect(root().textContent).toContain('Сервер отклонил сохранение');
+    expect(navigate).not.toHaveBeenCalled();
+    expect(root().querySelector('#task-create-title')).not.toBeNull();
+  });
+
 });

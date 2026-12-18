@@ -1,0 +1,53 @@
+<ui-dashboard-wrapper>
+  <app-dashboard-sidebar
+    uiDashboardSidebar
+    [activeItem]="sidebarActiveItem()"
+  />
+
+  <app-header
+    uiDashboardHeader
+    [showBrand]="false"
+    [embedded]="true"
+  />
+
+  <app-task-create-container>
+    <a
+      class="task-edit-page__back"
+      [routerLink]="['/tasks', routeTaskId()]"
+      [queryParams]="cardQueryParams()"
+    >
+      ← Назад к задаче
+    </a>
+
+    @switch (view()) {
+      @case (TaskEditPageView.Loading) {
+        <p class="task-edit-page__status">Загрузка</p>
+      }
+      @case (TaskEditPageView.Error) {
+        <p class="task-edit-page__status">
+          {{ errorMessage() ?? 'Не удалось загрузить задачу' }}
+        </p>
+      }
+      @case (TaskEditPageView.Form) {
+        @if (editableTask(); as task) {
+          <section class="task-edit-page__card" aria-labelledby="task-edit-title">
+            <header class="task-edit-page__header">
+              <h1 id="task-edit-title" class="task-edit-page__title">
+                Редактирование задачи
+              </h1>
+              <p class="task-edit-page__subtitle">
+                Уточните детали черновика перед публикацией
+              </p>
+            </header>
+
+            <app-task-create-form
+              [task]="task"
+              [queryParams]="cardQueryParams()"
+              (cancel)="onCancel()"
+            />
+          </section>
+        }
+      }
+    }
+  </app-task-create-container>
+</ui-dashboard-wrapper>

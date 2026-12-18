@@ -24,6 +24,7 @@ describe('TaskStore testing', () => {
     create: ReturnType<typeof vi.fn>;
     findAll: ReturnType<typeof vi.fn>;
     findOne: ReturnType<typeof vi.fn>;
+    update: ReturnType<typeof vi.fn>;
   };
   let taskCategoryApi: { findAll: ReturnType<typeof vi.fn> };
 
@@ -36,7 +37,12 @@ describe('TaskStore testing', () => {
   const taskList: TaskListResponse = createMockTaskListResponse({ items: [task] });
 
   beforeEach(() => {
-    taskApi = { create: vi.fn(), findAll: vi.fn(), findOne: vi.fn() };
+    taskApi = {
+      create: vi.fn(),
+      findAll: vi.fn(),
+      findOne: vi.fn(),
+      update: vi.fn(),
+    };
     taskCategoryApi = { findAll: vi.fn() };
 
     TestBed.configureTestingModule({
@@ -379,6 +385,58 @@ describe('TaskStore testing', () => {
     expect(taskApi.create).toHaveBeenCalledTimes(1);
     expect(store.isListLoaded()).toBe(false);
     expect(store.error()).toBeNull();
+  });
+
+  it('should replace the selected task and drop the list cache', () => {
+    const updated = createMockTaskResponse({
+      ...task,
+      status: TaskStatus.Draft,
+      viewsCount: 4,
+    });
+
+    taskApi.findAll.mockReturnValue(of(taskList));
+    taskCategoryApi.findAll.mockReturnValue(of([category]));
+    taskApi.update.mockReturnValue(of(updated));
+
+    store.load();
+    store.update(task.id, { status: TaskStatus.Draft }).subscribe();
+
+    expect(taskApi.update).toHaveBeenCalledWith(task.id, { status: TaskStatus.Draft });
+    expect(store.selectedTask()).toEqual(updated);
+    expect(store.isListLoaded()).toBe(false);
+    expect(store.viewsCountByTaskId()).toEqual({ [task.id]: 4 });
+    expect(store.tasks()[0].viewsCount).toBe(4);
+  });
+
+  it('should keep the selected task when the update fails', () => {
+    taskApi.findAll.mockReturnValue(of(taskList));
+    taskApi.findOne.mockReturnValue(of(task));
+    taskCategoryApi.findAll.mockReturnValue(of([category]));
+    taskApi.update.mockReturnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 403,
+            error: { message: 'Закрытую задачу нельзя изменить' },
+          }),
+      ),
+    );
+
+    store.load();
+    store.loadById(task.id);
+
+    let failed = false;
+
+    store.update(task.id, { status: TaskStatus.Open }).subscribe({
+      error: () => {
+        failed = true;
+      },
+    });
+
+    expect(failed).toBe(true);
+    expect(store.selectedTask()).toEqual(task);
+    expect(store.isListLoaded()).toBe(true);
+    expect(store.tasks()).toEqual([task]);
   });
 
   it('should load a task by id with categories', () => {

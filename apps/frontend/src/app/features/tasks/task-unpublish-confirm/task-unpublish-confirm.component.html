@@ -1,0 +1,33 @@
+<ui-modal ariaLabel="Снятие с публикации" (closed)="onClose()">
+  <div class="task-unpublish-confirm">
+    <header class="task-unpublish-confirm__header">
+      <h2 class="task-unpublish-confirm__title">Снять с публикации</h2>
+      <p class="task-unpublish-confirm__lead">
+        Задача станет черновиком, все отклики будут отклонены
+      </p>
+    </header>
+
+    @if (error(); as errorMessage) {
+      <p class="task-unpublish-confirm__error" role="alert">{{ errorMessage }}</p>
+    }
+
+    <div class="task-unpublish-confirm__actions">
+      <button
+        class="task-unpublish-confirm__cancel"
+        type="button"
+        [disabled]="submitting()"
+        (click)="onClose()"
+      >
+        Отмена
+      </button>
+      <ui-button
+        type="button"
+        [compact]="true"
+        [disabled]="submitting()"
+        (clicked)="onConfirm()"
+      >
+        {{ submitting() ? 'Снятие...' : 'Снять с публикации' }}
+      </ui-button>
+    </div>
+  </div>
+</ui-modal>

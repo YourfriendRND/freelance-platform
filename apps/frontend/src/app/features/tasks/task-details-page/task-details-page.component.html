@@ -44,6 +44,13 @@
             </app-task-details>
             <div class="task-details-page__aside">
               <app-task-details-aside [task]="details" />
+              @if (isOwnTask()) {
+                <app-task-details-owner-actions
+                  [status]="details.status"
+                  [taskId]="details.id"
+                  [queryParams]="editQueryParams()"
+                />
+              }
               <app-task-details-apply-button
                 [status]="details.status"
                 [taskId]="details.id"

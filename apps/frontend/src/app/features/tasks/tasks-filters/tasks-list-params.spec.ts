@@ -14,6 +14,7 @@ import {
   TasksListOrigin,
   TasksListParamsMode,
   TasksListQueryParam,
+  toTaskCardQueryParams,
   toTaskDetailsQueryParams,
   toTasksListQueryParams,
 } from './tasks-list-params';
@@ -261,6 +262,25 @@ describe('parseTasksListReturn function testing', () => {
       queryParams: {
         [TasksListQueryParam.Status]: TaskStatus.Open,
       },
+    });
+  });
+
+  it('should keep the list origin and canonical filters for the task card', () => {
+    expect(
+      toTaskCardQueryParams(
+        convertToParamMap({
+          [TasksDetailsQueryParam.From]: TasksListOrigin.MyTasks,
+          [TasksListQueryParam.Status]: TaskStatus.Draft,
+          [TasksListQueryParam.Sort]: TaskSort.Oldest,
+          [TasksListQueryParam.Page]: '2',
+          extra: '1',
+        }),
+      ),
+    ).toEqual({
+      [TasksDetailsQueryParam.From]: TasksListOrigin.MyTasks,
+      [TasksListQueryParam.Status]: TaskStatus.Draft,
+      [TasksListQueryParam.Sort]: TaskSort.Oldest,
+      [TasksListQueryParam.Page]: '2',
     });
   });
 });
