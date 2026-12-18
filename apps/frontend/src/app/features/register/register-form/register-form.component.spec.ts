@@ -7,6 +7,7 @@ import { AuthApi } from '@freelance-platform/client-api';
 import { MOCK_USER_EMAIL, mockClientUserResponse } from '@freelance-platform/shared-mock';
 import { UserResponse, UserRole } from '@freelance-platform/shared-types';
 import { setField } from '../../../testing/set-field';
+import { setSelect } from '../../../testing/set-select';
 import { RegisterFormComponent } from './register-form.component';
 import { passwordMatchValidator } from './register-form.validation';
 
@@ -35,12 +36,6 @@ describe('RegisterFormComponent testing', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
-  function setSelect(selector: string, value: string): void {
-    const select = root().querySelector(selector) as HTMLSelectElement;
-    select.value = value;
-    select.dispatchEvent(new Event('change', { bubbles: true }));
-  }
-
   function setCheckbox(selector: string, checked: boolean): void {
     const checkbox = root().querySelector(selector) as HTMLInputElement;
     checkbox.checked = checked;
@@ -48,7 +43,7 @@ describe('RegisterFormComponent testing', () => {
   }
 
   function fillValidForm(): void {
-    setSelect('#register-role', UserRole.Client);
+    setSelect(fixture, '#register-role', UserRole.Client);
     setField(fixture, '#register-first-name', user.firstName);
     setField(fixture, '#register-email', MOCK_USER_EMAIL);
     setField(fixture, '#register-password', 'password1');

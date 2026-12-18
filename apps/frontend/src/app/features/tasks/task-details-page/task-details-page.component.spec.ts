@@ -46,6 +46,7 @@ describe('TaskDetailsPageComponent testing', () => {
   let clearSelected: ReturnType<typeof vi.fn>;
   let findAll: ReturnType<typeof vi.fn>;
   let update: ReturnType<typeof vi.fn>;
+  let updateTask: ReturnType<typeof vi.fn>;
   let queryParamMap: BehaviorSubject<ParamMap>;
 
   const category: TaskCategoryResponse = createMockTaskCategoryResponse();
@@ -73,6 +74,7 @@ describe('TaskDetailsPageComponent testing', () => {
     clearSelected = vi.fn();
     findAll = vi.fn().mockReturnValue(of({ items: [] }));
     update = vi.fn();
+    updateTask = vi.fn().mockReturnValue(of(task));
     queryParamMap = new BehaviorSubject(convertToParamMap({}));
 
     const taskStore = {
@@ -84,6 +86,7 @@ describe('TaskDetailsPageComponent testing', () => {
         new Map(categories().map(({ id, title }) => [id, title])),
       loadById,
       clearSelected,
+      update: updateTask,
     };
 
     await TestBed.configureTestingModule({
@@ -120,6 +123,12 @@ describe('TaskDetailsPageComponent testing', () => {
 
   function root(): HTMLElement {
     return fixture.nativeElement as HTMLElement;
+  }
+
+  function buttonsByText(labels: readonly string[]): HTMLButtonElement[] {
+    return Array.from(root().querySelectorAll('button')).filter((button) =>
+      labels.some((label) => button.textContent?.includes(label)),
+    );
   }
 
   function backLink(): HTMLAnchorElement | null {
@@ -212,9 +221,150 @@ describe('TaskDetailsPageComponent testing', () => {
     fixture.detectChanges();
 
     expect(root().textContent).not.toContain('Откликнуться на заявку');
+    expect(root().textContent).toContain('Снять с публикации');
     expect(root().textContent).toContain('Отклики (3)');
     expect(root().querySelector('app-task-details-responses')).not.toBeNull();
     expect(findAll).toHaveBeenCalledWith(task.id);
+  });
+
+  it('should open edit for the owner of a draft and keep the list query', () => {
+    authStore.isAuthenticated.set(true);
+    authStore.user.set(user);
+    queryParamMap.next(
+      convertToParamMap({
+        [TasksDetailsQueryParam.From]: TasksListOrigin.MyTasks,
+        [TasksListQueryParam.Status]: TaskStatus.Draft,
+        [TasksListQueryParam.Sort]: TaskSort.Oldest,
+        [TasksListQueryParam.Page]: '2',
+        extra: '1',
+      }),
+    );
+    selectedTask.set(
+      createMockTaskResponse({
+        status: TaskStatus.Draft,
+        categoryId: category.id,
+      }),
+    );
+    fixture.detectChanges();
+
+    const router = TestBed.inject(Router);
+    const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    const ownerButtons = buttonsByText(['Редактировать', 'Снять с публикации', 'Опубликовать заново']);
+
+    expect(ownerButtons).toHaveLength(1);
+    expect(ownerButtons[0].textContent).toContain('Редактировать');
+
+    ownerButtons[0].click();
+
+    expect(navigate).toHaveBeenCalledWith(['/tasks', task.id, 'edit'], {
+      queryParams: {
+        [TasksDetailsQueryParam.From]: TasksListOrigin.MyTasks,
+        [TasksListQueryParam.Status]: TaskStatus.Draft,
+        [TasksListQueryParam.Sort]: TaskSort.Oldest,
+        [TasksListQueryParam.Page]: '2',
+      },
+    });
+  });
+
+  it('should unpublish only after confirmation', () => {
+    authStore.isAuthenticated.set(true);
+    authStore.user.set(user);
+    selectedTask.set(task);
+    fixture.detectChanges();
+
+    const [unpublishButton] = buttonsByText(['Снять с публикации']);
+
+    unpublishButton.click();
+    fixture.detectChanges();
+
+    const dialog = root().querySelector('[role="dialog"]');
+
+    expect(dialog?.textContent).toContain(
+      'Задача станет черновиком, все отклики будут отклонены',
+    );
+    expect(updateTask).not.toHaveBeenCalled();
+
+    const cancelButton = Array.from(dialog?.querySelectorAll('button') ?? []).find((button) =>
+      button.textContent?.includes('Отмена'),
+    ) as HTMLButtonElement;
+
+    cancelButton.click();
+    fixture.detectChanges();
+
+    expect(root().querySelector('[role="dialog"]')).toBeNull();
+    expect(updateTask).not.toHaveBeenCalled();
+    expect(update).not.toHaveBeenCalled();
+
+    buttonsByText(['Снять с публикации'])[0].click();
+    fixture.detectChanges();
+
+    const confirmButton = Array.from(
+      root().querySelector('[role="dialog"]')?.querySelectorAll('button') ?? [],
+    ).find((button) => button.textContent?.trim() === 'Снять с публикации') as HTMLButtonElement;
+
+    confirmButton.click();
+    fixture.detectChanges();
+
+    expect(updateTask).toHaveBeenCalledTimes(1);
+    expect(updateTask).toHaveBeenCalledWith(task.id, { status: TaskStatus.Draft });
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it('should republish a closed task without a dialog and show an error', () => {
+    const pending = new Subject<TaskResponse>();
+    const closedTask = createMockTaskResponse({
+      status: TaskStatus.Closed,
+      categoryId: category.id,
+    });
+
+    updateTask.mockReturnValue(pending.asObservable());
+    authStore.isAuthenticated.set(true);
+    authStore.user.set(user);
+    selectedTask.set(closedTask);
+    fixture.detectChanges();
+
+    const [republishButton] = buttonsByText(['Опубликовать заново']);
+
+    expect(root().querySelector('[role="dialog"]')).toBeNull();
+
+    republishButton.click();
+    fixture.detectChanges();
+
+    expect(root().querySelector('[role="dialog"]')).toBeNull();
+    expect(updateTask).toHaveBeenCalledWith(closedTask.id, { status: TaskStatus.Open });
+    expect(republishButton.disabled).toBe(true);
+    expect(update).not.toHaveBeenCalled();
+
+    pending.error(
+      new HttpErrorResponse({
+        status: 403,
+        error: { message: 'Закрытую задачу нельзя изменить' },
+      }),
+    );
+    fixture.detectChanges();
+
+    expect(republishButton.disabled).toBe(false);
+    expect(root().textContent).toContain('Закрытую задачу нельзя изменить');
+  });
+
+  it('should keep the apply button for a freelancer and hide owner actions', () => {
+    authStore.isAuthenticated.set(true);
+    authStore.user.set(mockFreelancerAuthSession);
+    categories.set([category]);
+    selectedTask.set(task);
+    fixture.detectChanges();
+
+    expect(root().textContent).toContain('Откликнуться на заявку');
+    expect(buttonsByText(['Редактировать', 'Снять с публикации', 'Опубликовать заново'])).toHaveLength(0);
+  });
+
+  it('should hide owner actions for a guest', () => {
+    categories.set([category]);
+    selectedTask.set(task);
+    fixture.detectChanges();
+
+    expect(root().textContent).toContain('Откликнуться на заявку');
+    expect(buttonsByText(['Редактировать', 'Снять с публикации', 'Опубликовать заново'])).toHaveLength(0);
   });
 
   it('should keep the owner view when the loaded profile has another role', () => {

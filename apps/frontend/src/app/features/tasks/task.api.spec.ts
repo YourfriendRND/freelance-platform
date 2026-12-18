@@ -291,4 +291,26 @@ describe('TaskApi testing', () => {
 
     expect(result).toEqual(response);
   });
+
+  it('should send a task update', () => {
+    let result: TaskResponse | null = null;
+    const patch = {
+      title: 'Новое название',
+      status: TaskStatus.Draft,
+    };
+    const updated = createMockTaskResponse({ ...response, ...patch });
+
+    api.update(response.id, patch).subscribe((task) => {
+      result = task;
+    });
+
+    const request = http.expectOne(`/api/tasks/${response.id}`);
+
+    expect(request.request.method).toBe('PATCH');
+    expect(request.request.body).toEqual(patch);
+
+    request.flush(updated);
+
+    expect(result).toEqual(updated);
+  });
 });
