@@ -9,6 +9,7 @@ import { TaskModule } from './task/task.module';
 import { TaskApplicationModule } from './task-application/task-application.module';
 import { SkillApiModule } from './skill-api/skill-api.module';
 import { ReviewModule } from './review/review.module';
+import { OrderModule } from './order/order.module';
 
 @Module({
   imports: [
@@ -24,6 +25,7 @@ import { ReviewModule } from './review/review.module';
     TaskApplicationModule,
     SkillApiModule,
     ReviewModule,
+    OrderModule,
   ],
 })
 export class AppModule {}

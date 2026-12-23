@@ -1,7 +1,7 @@
 import { Expose, Type } from 'class-transformer';
 import { ApiProperty } from '@nestjs/swagger';
 import { TaskExecutionType } from '@freelance-platform/shared-types';
-import { UserRdo } from '../user/user.rdo';
+import { PublicUserRdo } from '../user/user.rdo';
 
 export class ShortTaskRdo {
   @Expose()
@@ -55,10 +55,10 @@ export class ShortTaskRdo {
   categoryId!: string;
 
   @Expose()
-  @Type(() => UserRdo)
+  @Type(() => PublicUserRdo)
   @ApiProperty({
     description: 'Заказчик задачи',
-    type: UserRdo,
+    type: PublicUserRdo,
   })
-  author!: UserRdo;
+  author!: PublicUserRdo;
 }

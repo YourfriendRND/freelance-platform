@@ -1,0 +1,36 @@
+export interface OrderDbRow {
+  id: string;
+  task_id: string;
+  application_id: string;
+  customer_id: string;
+  performer_id: string;
+  price: number;
+  deadline: Date;
+  status: string;
+  submit_comment: string | null;
+  revision_comment: string | null;
+  cancel_requested_by: string | null;
+  cancel_reason: string | null;
+  cancel_requested_at: Date | null;
+  confirmed_at: Date | null;
+  finished_at: Date | null;
+  created_at: Date;
+  updated_at: Date;
+  task_title?: string;
+  task_budget_min?: number;
+  task_budget_max?: number;
+  task_deadline?: Date;
+  task_execution_type?: string;
+  task_category_id?: string;
+  author_id?: string;
+  author_email?: string;
+  author_first_name?: string;
+  author_last_name?: string | null;
+  author_role?: string;
+  author_created_at?: Date;
+  performer_email?: string;
+  performer_first_name?: string;
+  performer_last_name?: string | null;
+  performer_role?: string;
+  performer_created_at?: Date;
+}
