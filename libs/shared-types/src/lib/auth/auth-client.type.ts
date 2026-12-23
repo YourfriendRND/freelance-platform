@@ -30,3 +30,5 @@ export type UserResponse = {
   rate?: number | null;
   skills?: UserSkill[];
 };
+
+export type PublicUserResponse = Omit<UserResponse, 'email'>;

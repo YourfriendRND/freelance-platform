@@ -1,4 +1,4 @@
-import { UserResponse } from '../auth/auth-client.type';
+import { PublicUserResponse, UserResponse } from '../auth/auth-client.type';
 import { PaginationResult } from '../common/pagination.type';
 import { TaskExecutionType } from './task-execution-type';
 import { TaskStatus } from './task-status';
@@ -43,7 +43,7 @@ export type ShortTaskResponse = {
   deadline: string;
   executionType: TaskExecutionType;
   categoryId: string;
-  author: UserResponse;
+  author: PublicUserResponse;
 };
 
 export type TaskListResponse = PaginationResult<TaskResponse>;

@@ -1,4 +1,4 @@
-import { UserResponse } from '../auth/auth-client.type';
+import { PublicUserResponse } from '../auth/auth-client.type';
 import { ShortTaskResponse } from '../task/task-client.type';
 import { TaskApplicationStatus } from './task-application-status';
 
@@ -23,7 +23,7 @@ export type TaskApplicationResponse = {
   status: TaskApplicationStatus;
   createdAt: string;
   updatedAt: string;
-  user: UserResponse;
+  user: PublicUserResponse;
   task?: ShortTaskResponse;
 };
 

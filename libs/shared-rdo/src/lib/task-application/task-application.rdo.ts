@@ -2,7 +2,7 @@ import { Expose, Type } from 'class-transformer';
 import { ApiProperty } from '@nestjs/swagger';
 import { TaskApplicationStatus } from '@freelance-platform/shared-types';
 import { ShortTaskRdo } from '../task/short-task.rdo';
-import { UserRdo } from '../user/user.rdo';
+import { PublicUserRdo } from '../user/user.rdo';
 
 export class TaskApplicationRdo {
   @Expose()
@@ -72,12 +72,12 @@ export class TaskApplicationRdo {
   updatedAt!: Date;
 
   @Expose()
-  @Type(() => UserRdo)
+  @Type(() => PublicUserRdo)
   @ApiProperty({
     description: 'Исполнитель, который откликнулся',
-    type: UserRdo,
+    type: PublicUserRdo,
   })
-  user!: UserRdo;
+  user!: PublicUserRdo;
 
   @Expose()
   @Type(() => ShortTaskRdo)
